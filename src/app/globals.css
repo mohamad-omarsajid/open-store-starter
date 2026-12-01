@@ -1,0 +1,316 @@
+@import "tailwindcss";
+
+/*
+ * Theme tokens: the store owner's "custom" layer, named by role.
+ * Monochrome fashion look: black ink and buttons on white, a warm sand
+ * for quiet highlights, red only for sale prices and errors.
+ */
+@theme {
+  --color-ink: #111111;
+  --color-brand: #111111;
+  --color-brand-deep: #000000;
+  --color-brand-soft: #efefed;
+  --color-accent: #e9e4da;
+  --color-accent-soft: #f5f2ec;
+  --color-lilac: #ebebe8;
+  --color-surface: #ffffff;
+  --color-ok-soft: #dcefe4;
+  --color-ok: #1d6b47;
+  --color-alert: #d7263d;
+  --color-alert-ink: #b0182c;
+  --color-line: #e4e4e1;
+  --color-panel: #ececea;
+
+  --font-display: var(--font-heading), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-pill: 999px;
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-soft: cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+:root {
+  color-scheme: light;
+  /* defaults; the storefront theme (components/theme-style.tsx) overrides these */
+  --font-heading: var(--font-inter-tight);
+  --font-body: var(--font-inter);
+  --r-ui: 0px;
+  --r-card: 0px;
+  --color-panel: #ececea;
+  --ann-bg: #111111;
+  --ann-fg: #ffffff;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* Visible keyboard focus everywhere (WCAG 2.2 AA) */
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+/* Text fields that show focus on their own underline (the wrapper thickens it) */
+.field-bare:focus-visible {
+  outline: none;
+}
+/* Headings focused by script (tabindex=-1) after a step change: no ring */
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+.on-dark :focus-visible {
+  outline-color: #fff;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+}
+
+/* Hide scrollbars on horizontal chip rails, keep them scrollable */
+.rail {
+  scrollbar-width: none;
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes toast-in {
+  from { transform: translateY(16px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes heart-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+@keyframes pick-in {
+  from { transform: translateY(10px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.animate-sheet { animation: sheet-up 320ms var(--ease-spring); }
+.animate-fade { animation: fade-in 200ms ease-out; }
+.animate-toast { animation: toast-in 260ms var(--ease-spring); }
+.animate-heart { animation: heart-pop 320ms var(--ease-spring); }
+.animate-pick { animation: pick-in 380ms var(--ease-spring) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+
+/* =====================================================================
+   Motion: kept deliberately light. Fades and short slides only, nothing
+   tied to scrolling. Everything here is off under reduced motion (above).
+   ===================================================================== */
+
+/* Announcement bar: one message at a time, sliding up and out */
+/* Announcement: each message slides in sideways and fades (like a ticker) */
+@keyframes ann-in { from { transform: translateX(2.5rem); opacity: 0; } to { transform: none; opacity: 1; } }
+.ann-msg { animation: ann-in 500ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* Header hidden while scrolling down: sticky bars below it move up into its place */
+html[data-header-hidden="1"] { --header-h: 0px !important; }
+
+/* Tile rows: hovering one tile dims the others, so the choice stands out (mouse only) */
+@media (hover: hover) {
+  .dim-row > * { transition: opacity 200ms ease; }
+  .dim-row:has(> :hover) > :not(:hover) { opacity: 0.5; }
+}
+/* Hovered card or tile grows a little and its neighbours shrink to make room.
+   Transform only, so nothing on the page moves or reflows. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .dim-row > *,
+  ul:has(> li > .pcard) > li { transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease; }
+  .dim-row > :hover,
+  ul:has(> li > .pcard) > li:hover { transform: scale(1.05); position: relative; z-index: 2; }
+  .dim-row:has(> :hover) > :not(:hover),
+  ul:has(> li:hover > .pcard) > li:not(:hover) { transform: scale(0.96); }
+}
+
+/* Side menu drawer */
+@keyframes drawer-in { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes drawer-in-right { from { transform: translateX(100%); } to { transform: none; } }
+.animate-drawer { animation: drawer-in 380ms var(--ease-soft) both; }
+.animate-drawer-right { animation: drawer-in-right 380ms var(--ease-soft) both; }
+
+/* Hero slider: slides cross-fade; the active photo eases in a touch */
+.slide { opacity: 0; transition: opacity 900ms var(--ease-soft), visibility 0s linear 900ms; visibility: hidden; }
+.slide[data-active="true"] { opacity: 1; visibility: visible; transition: opacity 900ms var(--ease-soft); }
+.slide img { transform: scale(1.04); transition: transform 6s linear; }
+.slide[data-active="true"] img { transform: scale(1); }
+.slide-copy { opacity: 0; transform: translateY(14px); transition: opacity 600ms var(--ease-soft), transform 600ms var(--ease-soft); }
+.slide[data-active="true"] .slide-copy { opacity: 1; transform: none; transition-delay: 250ms; }
+
+/* Gentle fade-up for content that loads in (used sparingly) */
+@keyframes fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.animate-fade-up { animation: fade-up 450ms var(--ease-soft) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .slide, .slide img, .slide-copy { transition: none !important; transform: none !important; }
+  .ann-msg, .animate-drawer, .animate-drawer-right, .animate-fade-up { animation: none !important; }
+}
+
+/* ---------- Checkout: the active step's panel slides in ---------- */
+@keyframes step-in {
+  from { opacity: 0; transform: translateX(18px); }
+}
+.animate-step { animation: step-in 360ms var(--ease-spring) both; }
+
+/* ---------- Order timeline: the progress line draws to the current step ---------- */
+/* --p (0..1) = how far along. Vertical on phones, horizontal from 640px. */
+@keyframes timeline-fill-y { from { transform: scaleY(0); } }
+@keyframes timeline-fill-x { from { transform: scaleX(0); } }
+.timeline-fill {
+  width: 3px;
+  height: calc((100% - 24px) * var(--p, 0));
+  transform-origin: top;
+  animation: timeline-fill-y 900ms cubic-bezier(0.2, 0.7, 0.2, 1) 200ms both;
+}
+@media (min-width: 640px) {
+  .timeline-fill {
+    height: 3px;
+    width: calc((100% - 48px) * var(--p, 0));
+    transform-origin: left;
+    animation-name: timeline-fill-x;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-step, .timeline-fill { animation: none; }
+}
+
+/* ---------- Photo shades ----------
+   Plain sRGB gradients on purpose: Tailwind v4's bg-gradient-* interpolate
+   "in oklab", which makes the GPU compile a heavier shader the first time one
+   scrolls into view (a measured 100-200 ms hitch on a cold browser). */
+.shade-up {
+  background: linear-gradient(to top, rgb(0 0 0 / 0.7) 0%, rgb(0 0 0 / 0.1) 50%, rgb(0 0 0 / 0) 100%);
+}
+.shade-up-strong {
+  background: linear-gradient(to top, rgb(0 0 0 / 0.7) 0%, rgb(0 0 0 / 0.2) 50%, rgb(0 0 0 / 0) 100%);
+}
+
+/* ---------- Corner style from the theme (square / soft / round) ---------- */
+.r-ui { border-radius: var(--r-ui, 0px); }
+.r-card { border-radius: var(--r-card, 0px); }
+
+/* =====================================================================
+   Opening animation (components/intro.tsx). One duration, --intro-dur,
+   drives every step: the effect plays in the first ~70%, the screen leaves
+   in the last ~22%. Pure CSS so it runs before scripts load.
+   ===================================================================== */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--intro-bg);
+  color: var(--intro-fg);
+  animation: intro-exit calc(var(--intro-dur) * 0.22) cubic-bezier(0.65, 0, 0.35, 1) calc(var(--intro-dur) * 0.78) forwards;
+}
+.intro-preview { position: absolute; z-index: 1; }
+html[data-intro-skip="1"] .intro:not(.intro-preview) { display: none; }
+@keyframes intro-exit { to { opacity: 0; transform: translateY(-14px); visibility: hidden; } }
+.intro-stage { display: grid; place-items: center; width: 100%; padding: 0 6vw; }
+.intro-svg { width: min(82vw, 900px); height: auto; overflow: visible; }
+.intro-preview .intro-svg { width: 82%; }
+
+/* Water: a wave rises inside the letters (or the logo) */
+/* SVG units: the letters sit between y≈28 and y≈110, so the wave rises from just below them to just above */
+.intro-water-rise {
+  transform: translateY(112px);
+  animation: intro-rise calc(var(--intro-dur) * 0.68) cubic-bezier(0.45, 0.05, 0.4, 1) calc(var(--intro-dur) * 0.05) forwards;
+}
+@keyframes intro-rise { to { transform: translateY(8px); } }
+.intro-wave { transform-box: fill-box; animation: intro-wave 1.4s linear infinite; }
+.intro-wave-back { animation-duration: 2.1s; animation-direction: reverse; }
+@keyframes intro-wave { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* Outline draw, then fill */
+.intro-draw {
+  stroke-dasharray: 900;
+  stroke-dashoffset: 900;
+  fill-opacity: 0;
+  animation:
+    intro-stroke calc(var(--intro-dur) * 0.55) ease-in-out forwards,
+    intro-fill calc(var(--intro-dur) * 0.2) ease-out calc(var(--intro-dur) * 0.5) forwards;
+}
+@keyframes intro-stroke { to { stroke-dashoffset: 0; } }
+@keyframes intro-fill { to { fill-opacity: 1; } }
+
+/* Words: slide up / fade / curtain */
+.intro-word {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: clamp(2.6rem, 10vw, 8rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-align: center;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+.intro-preview .intro-word { font-size: clamp(2rem, 6vw, 4.5rem); }
+.intro-word > span { display: inline-block; }
+.intro-word-reveal { position: relative; }
+.intro-word-reveal > span { transform: translateY(110%); animation: intro-up calc(var(--intro-dur) * 0.45) cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--intro-dur) * 0.08) forwards; }
+.intro-word-reveal::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: currentColor;
+  transform: scaleX(0); transform-origin: left;
+  animation: intro-line calc(var(--intro-dur) * 0.4) ease calc(var(--intro-dur) * 0.05) forwards;
+}
+@keyframes intro-up { to { transform: none; } }
+@keyframes intro-line { to { transform: none; } }
+.intro-word-fade > span, .intro-logo-fade, .intro-logo-reveal, .intro-logo-draw {
+  opacity: 0; transform: scale(1.06);
+  animation: intro-fadein calc(var(--intro-dur) * 0.5) ease calc(var(--intro-dur) * 0.05) forwards;
+}
+@keyframes intro-fadein { to { opacity: 1; transform: none; } }
+.intro-word-curtain > span, .intro-logo-curtain { opacity: 0; animation: intro-fadein calc(var(--intro-dur) * 0.35) ease forwards; }
+
+/* Curtain: two panels open instead of a fade */
+.intro-curtain { animation: none; background: transparent; }
+.intro.intro-curtain { background: transparent; }
+.intro-curtain-top, .intro-curtain-bottom { position: absolute; left: 0; right: 0; height: 50%; background: var(--intro-bg); z-index: 0; }
+.intro-curtain-top { top: 0; animation: intro-curtain-up calc(var(--intro-dur) * 0.3) cubic-bezier(0.7, 0, 0.3, 1) calc(var(--intro-dur) * 0.7) forwards; }
+.intro-curtain-bottom { bottom: 0; animation: intro-curtain-down calc(var(--intro-dur) * 0.3) cubic-bezier(0.7, 0, 0.3, 1) calc(var(--intro-dur) * 0.7) forwards; }
+.intro-curtain > .intro-stage { position: relative; z-index: 1; animation: intro-exit calc(var(--intro-dur) * 0.18) ease calc(var(--intro-dur) * 0.66) forwards; }
+@keyframes intro-curtain-up { to { transform: translateY(-100%); } }
+@keyframes intro-curtain-down { to { transform: translateY(100%); } }
+
+/* Logo versions */
+.intro-logo { position: relative; width: min(60vw, 420px); aspect-ratio: 2 / 1; display: grid; place-items: center; }
+.intro-preview .intro-logo { width: 55%; }
+.intro-logo-img, .intro-logo-ghost { max-width: 100%; max-height: 100%; object-fit: contain; }
+.intro-logo-ghost { position: absolute; inset: 0; margin: auto; opacity: 0.15; }
+.intro-logo-mask { position: absolute; inset: 0; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; overflow: hidden; }
+.intro-logo-water { position: absolute; left: 0; right: 0; bottom: 0; height: 0; animation: intro-logo-fill calc(var(--intro-dur) * 0.7) cubic-bezier(0.3, 0.6, 0.3, 1) calc(var(--intro-dur) * 0.06) forwards; }
+@keyframes intro-logo-fill { to { height: 100%; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .intro { animation: intro-exit 0.3s ease 0.3s forwards; }
+  .intro *, .intro *::after { animation: none !important; transform: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important; fill-opacity: 1 !important; }
+  .intro-logo-water { height: 100%; }
+  .intro-curtain-top, .intro-curtain-bottom { display: none; }
+}

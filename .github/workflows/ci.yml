@@ -1,0 +1,53 @@
+# Runs on every pull request and every push to main (BRD: "CI runs on every pull request").
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Lint
+        run: npx eslint src plugins scripts
+      - name: Tests (pricing, coupons, checkout, payments, admin, search; in-memory Postgres)
+        run: npm test
+      - name: Production build (demo mode, no database)
+        run: npx next build
+
+  secrets:
+    # Secret scanning: fails the run if a key or password was committed.
+    # Free for personal repos; organisations need a GITLEAKS_LICENSE secret (free key from gitleaks.io).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+
+  audit:
+    # Known-vulnerable dependencies (high and critical) fail the run.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm audit --omit=dev --audit-level=high

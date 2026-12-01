@@ -1,0 +1,64 @@
+# ---------------------------------------------------------------------------
+# Never commit secrets, local data or build output.
+# ---------------------------------------------------------------------------
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# environment files: real keys live only on your machine / host.
+.env
+.env.*
+!.env.example
+
+# Next.js build output and caches
+/.next/
+/out/
+/build
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+.turbo
+
+# local data: temporary PGlite database, uploaded images, backups
+/.data/
+/.pglite/
+/backups/
+/uploads/
+/public/uploads/
+
+# testing
+/coverage
+/test-results/
+/playwright-report/
+
+# logs
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+
+# editor / OS files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# local Claude Code settings (per developer)
+.claude/settings.local.json
