@@ -58,6 +58,16 @@ export const limits = {
   read: { limit: 120, windowSec: 60 },
 } as const;
 
+/**
+ * Throws 429 when `key` (an admin id, an order number...) is over the limit,
+ * whatever IP the requests come from. Use it next to enforce() for guessable secrets.
+ */
+export async function enforceKey(bucket: keyof typeof limits, key: string) {
+  const { limit, windowSec } = limits[bucket];
+  const r = await hit(`${bucket}:key:${key}`, limit, windowSec);
+  if (!r.ok) throw new AppError("rate_limited", "Too many requests. Please wait a moment.", 429, { retryAfter: r.retryAfter });
+}
+
 /** Throws 429 when the caller (IP + optional user) is over the limit for this bucket. */
 export async function enforce(req: Request, bucket: keyof typeof limits, extraKey = "") {
   const { limit, windowSec } = limits[bucket];

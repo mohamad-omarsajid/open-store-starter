@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isAdminSession, maintenanceEnabled } from "./server/maintenance-gate";
+import { CLIENT_IP_HEADER_NAME, pickClientIp } from "./server/client-ip";
 
 /**
  * Runs before every request (Next.js 16 "proxy", formerly middleware).
@@ -98,7 +99,10 @@ export async function proxy(req: NextRequest) {
     if (!SAFE_METHODS.has(req.method) && !CSRF_EXEMPT.some((p) => pathname.startsWith(p)) && !sameOrigin(req)) {
       return secure(NextResponse.json({ error: { code: "csrf", message: "Cross-site request refused" } }, { status: 403 }));
     }
-    return secure(NextResponse.next());
+    // Rate limits key on this header: overwrite whatever the client sent.
+    const headers = new Headers(req.headers);
+    headers.set(CLIENT_IP_HEADER_NAME, pickClientIp(req.headers));
+    return secure(NextResponse.next({ request: { headers } }));
   }
 
   const adminPath = (process.env.ADMIN_PATH ?? "").replace(/\/+$/, "");

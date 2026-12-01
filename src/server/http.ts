@@ -3,6 +3,7 @@ import { unstable_rethrow } from "next/navigation";
 import { ZodError, type ZodType } from "zod";
 import { AppError } from "./errors";
 import { hasDatabase } from "@/db";
+import { CLIENT_IP_HEADER_NAME, pickClientIp } from "./client-ip";
 
 /**
  * Route handler plumbing: every API route is wrapped in `handle`, which turns
@@ -78,8 +79,9 @@ export function readQuery<T>(req: Request, schema: ZodType<T>): T {
   return schema.parse(Object.fromEntries(url.searchParams.entries()));
 }
 
+/** Visitor IP for rate limits and logs. Set by src/proxy.ts from trusted headers only (see client-ip.ts). */
 export function clientIp(req: Request) {
-  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
+  return req.headers.get(CLIENT_IP_HEADER_NAME) || pickClientIp(req.headers);
 }
 
 export function requireDatabase() {

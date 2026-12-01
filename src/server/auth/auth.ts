@@ -157,7 +157,8 @@ function createAuth() {
       cookiePrefix: "store",
       useSecureCookies: appUrl.startsWith("https://"),
       defaultCookieAttributes: { httpOnly: true, sameSite: "lax" },
-      ipAddress: { ipAddressHeaders: ["x-forwarded-for", "x-real-ip"] },
+      // Set by src/proxy.ts from trusted headers only (X-Forwarded-For alone can be faked).
+      ipAddress: { ipAddressHeaders: ["x-store-client-ip"] },
     },
     databaseHooks: {
       user: {
@@ -168,6 +169,11 @@ function createAuth() {
               // Only a Google sign-in may create the admin account.
               if (!ctx?.path?.startsWith("/callback/")) {
                 await logAuthEvent({ type: "admin_signup_refused", email, ip: ipOf(ctx?.request?.headers) });
+                return false;
+              }
+              // The provider must vouch for the address before it gets admin rights.
+              if (!user.emailVerified) {
+                await logAuthEvent({ type: "admin_unverified_email_refused", email, ip: ipOf(ctx?.request?.headers) });
                 return false;
               }
               return { data: { ...user, email, role: "admin" } };
@@ -203,9 +209,9 @@ function createAuth() {
         if (isAdminEmail(email)) {
           await logAuthEvent({ type: `admin_${path.slice(1).replace(/\//g, "_")}_refused`, email, ip: ipOf(ctx.headers) });
           if (path === "/request-password-reset") return ctx.json({ status: true });
-          throw new APIError(path === "/sign-in/email" ? "UNAUTHORIZED" : "BAD_REQUEST", {
-            message: path === "/sign-in/email" ? "Invalid email or password" : "Unable to create an account with this email",
-          });
+          // Same answer as any wrong password / taken email, so the admin email can't be singled out.
+          if (path === "/sign-in/email") throw new APIError("UNAUTHORIZED", { message: "Invalid email or password", code: "INVALID_EMAIL_OR_PASSWORD" });
+          throw new APIError("UNPROCESSABLE_ENTITY", { message: "User already exists. Use another email.", code: "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL" });
         }
         if (path === "/sign-in/email" && (await isLocked(email))) {
           await logAuthEvent({ type: "locked_login", email, ip: ipOf(ctx.headers) });

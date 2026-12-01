@@ -12,7 +12,7 @@ import { getPlugin } from "../payments/plugins";
 import { replyToReview, setReviewStatus } from "../reviews/service";
 import { getSetting, settingSchemas, updateSetting, type SettingKey } from "../settings";
 import { uploadImageFromRequest } from "../uploads/images";
-import { enforce } from "../security/rate-limit";
+import { enforce, enforceKey } from "../security/rate-limit";
 import { toCsv, parseCsv } from "./csv";
 import { siteDefaults } from "@/config/site";
 import { siteSettingSchema } from "../site-schema";
@@ -90,6 +90,7 @@ export const adminRoutes: AdminRoute[] = [
     allowWithoutTotp: true,
     handler: async (c) => {
       await enforce(c.req, "admin2fa", c.admin.id);
+      await enforceKey("admin2fa", c.admin.id);
       const body = await c.body(codeBody);
       return verifyTotp(c.db, c.admin.id, c.admin.sessionId, body);
     },

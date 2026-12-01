@@ -1,6 +1,6 @@
 import { getDb, hasDatabase } from "@/db";
 import { audit } from "@/server/audit";
-import { createDevAdminSession, devAdminLoginEnabled } from "@/server/auth/dev-login";
+import { createDevAdminSession, devAdminLoginEnabled, isLoopbackRequest } from "@/server/auth/dev-login";
 import { clientIp, handle, json } from "@/server/http";
 import { enforce } from "@/server/security/rate-limit";
 
@@ -11,7 +11,7 @@ import { enforce } from "@/server/security/rate-limit";
  * { ok, redirect, totp? } (totp = the new authenticator secret, shown once).
  */
 export const POST = handle(async (req) => {
-  if (!devAdminLoginEnabled() || !hasDatabase()) return new Response("Not found", { status: 404 });
+  if (!devAdminLoginEnabled() || !hasDatabase() || !isLoopbackRequest(req)) return new Response("Not found", { status: 404 });
   await enforce(req, "admin2fa", "dev-login");
   const db = getDb();
   const r = await createDevAdminSession(db, { ip: clientIp(req), userAgent: req.headers.get("user-agent") });

@@ -29,8 +29,10 @@ export const variantInput = z.object({
   weightGrams: z.number().int().min(0).max(1_000_000).optional(),
 });
 
+const hexColor = z.string().regex(/^#[0-9a-fA-F]{3,8}$/, "Use a colour like #1A1A1A");
+
 export const imageInput = z.object({
-  url: z.string().url().max(500),
+  url: z.string().trim().max(500).refine(isSafeImage, "Use an https:// image or an uploaded file"),
   alt: z.string().trim().min(1, "Alt text is required for accessibility").max(200),
   publicId: z.string().max(200).nullable().optional(),
   width: z.number().int().positive().nullable().optional(),
@@ -53,9 +55,9 @@ export const productInput = z.object({
   art: z
     .object({
       kind: z.string().max(20),
-      color: z.string().max(20),
-      accent: z.string().max(20),
-      panel: z.string().max(20),
+      color: hexColor,
+      accent: hexColor,
+      panel: hexColor,
       photo: z.string().trim().max(600).refine(isSafeImage, "Use an https:// image or an uploaded file").optional(),
       photoAlt: z.string().max(200).optional(),
       /** second photo shown when the card is hovered */

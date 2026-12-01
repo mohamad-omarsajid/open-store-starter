@@ -5,7 +5,7 @@ import { quoteSchema } from "@/server/checkout/schemas";
 import { quoteCheckout } from "@/server/checkout/service";
 import { getAddress } from "@/server/customers/addresses";
 import { handle, json, readJson, requireDatabase } from "@/server/http";
-import { enforce } from "@/server/security/rate-limit";
+import { enforce, enforceKey } from "@/server/security/rate-limit";
 
 /**
  * Checkout preview: server-calculated subtotal, coupon, shipping options, tax,
@@ -20,6 +20,7 @@ export const POST = handle(async (req) => {
   const db = getDb();
   const session = await getSessionFrom(req.headers);
   const userId = session?.user.id ?? null;
+  if (input.couponCode && userId) await enforceKey("coupon", userId);
 
   const lines = input.lines ?? (userId ? await getCartLines(db, userId) : []);
   let destination = input.address ? { country: input.address.country, region: input.address.region ?? null } : undefined;

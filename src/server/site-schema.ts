@@ -20,7 +20,7 @@ const href = z.string().trim().max(500).refine(isSafeHref, "Use a path like /sho
 
 /** Images: https:// or our own /uploads/... files. */
 export function isSafeImage(v: string) {
-  return /^https:\/\/[^/\s]+\/\S*$/i.test(v) || /^\/uploads\/[A-Za-z0-9._-]+$/.test(v);
+  return /^https:\/\/[^/\s"'()\\;<>]+\/[^\s"'()\\;<>]*$/i.test(v) || /^\/uploads\/[A-Za-z0-9._-]+$/.test(v);
 }
 const image = z.string().trim().max(600).refine(isSafeImage, "Use an https:// image or an uploaded file");
 const focus = z.string().regex(/^\d{1,3}% \d{1,3}%$/, 'Use "x% y%", e.g. "50% 30%"');

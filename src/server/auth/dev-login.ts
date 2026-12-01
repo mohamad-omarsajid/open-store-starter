@@ -30,10 +30,24 @@ export function devAdminLoginEnabled(env: NodeJS.ProcessEnv = process.env): bool
   if (env.ALLOW_DEV_ADMIN_LOGIN !== "1") return false;
   if (!env.ADMIN_EMAIL?.trim() || (env.BETTER_AUTH_SECRET ?? "").length < 32) return false;
   try {
-    return LOCAL_HOSTS.includes(new URL(env.DATABASE_URL ?? "").hostname);
+    const db = new URL(env.DATABASE_URL ?? "");
+    // libpq lets ?host= / ?hostaddr= override the host written in the URL.
+    if (db.searchParams.has("host") || db.searchParams.has("hostaddr")) return false;
+    return LOCAL_HOSTS.includes(db.hostname);
   } catch {
     return false;
   }
+}
+
+/** The request must be addressed to this machine (not a LAN IP, a tunnel or a rebinding DNS name). */
+export function isLoopbackRequest(req: Request): boolean {
+  const hostOnly = (h: string) => {
+    const v = h.trim().toLowerCase();
+    return v.startsWith("[") ? v.slice(0, v.indexOf("]") + 1) : v.split(":")[0];
+  };
+  if (!LOCAL_HOSTS.includes(hostOnly(req.headers.get("host") ?? ""))) return false;
+  const fwd = req.headers.get("x-forwarded-host");
+  return !fwd || LOCAL_HOSTS.includes(hostOnly(fwd));
 }
 
 /** Cookie value in Better Auth's format: encodeURIComponent(`${token}.${base64(HMAC-SHA256(secret, token))}`). */

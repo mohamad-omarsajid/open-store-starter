@@ -2,6 +2,8 @@ import { getDb } from "@/db";
 import { requireCustomer } from "@/server/auth/session";
 import { GUEST_CART_COOKIE, convertGuestCart, getCartLines, isGuestCartId } from "@/server/cart/service";
 import { placeOrderSchema } from "@/server/checkout/schemas";
+import { and, count, eq, inArray } from "drizzle-orm";
+import * as s from "@/db/schema";
 import { placeOrder } from "@/server/checkout/service";
 import { getAddress, saveAddress, toAddressJson } from "@/server/customers/addresses";
 import { AppError } from "@/server/errors";
@@ -35,6 +37,21 @@ export const POST = handle(async (req) => {
     address = { ...input.address, line2: input.address.line2 ?? null, region: input.address.region ?? null, phone: input.address.phone ?? null };
     if (input.saveAddress) await saveAddress(db, user.id, input.address);
   } else throw new AppError("address_required", "Add a delivery address", 400);
+
+  // Unpaid orders hold stock. Cash-on-delivery ones never expire, so cap how many one
+  // account can have open at once (MAX_OPEN_UNPAID_ORDERS, default 3). A retry of the
+  // same order (same idempotency key) is always allowed.
+  const retry = await db.query.orders.findFirst({ where: and(eq(s.orders.userId, user.id), eq(s.orders.idempotencyKey, input.idempotencyKey)) });
+  if (!retry) {
+    const max = Math.max(1, Number(process.env.MAX_OPEN_UNPAID_ORDERS ?? 3) || 3);
+    const [{ n }] = await db
+      .select({ n: count() })
+      .from(s.orders)
+      .where(and(eq(s.orders.userId, user.id), inArray(s.orders.paymentStatus, ["unpaid", "pending"]), inArray(s.orders.status, ["placed", "confirmed", "packed"])));
+    if (n >= max) {
+      throw new AppError("too_many_open_orders", `You already have ${n} orders waiting for payment. Pay for or cancel one before placing another.`, 429);
+    }
+  }
 
   const lines = await getCartLines(db, user.id);
   const placed = await placeOrder(db, {
