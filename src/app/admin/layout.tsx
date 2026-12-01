@@ -6,6 +6,13 @@ import Link from "next/link";
 import { requireAdmin } from "@/components/admin/guard";
 import { TwoFactorScreen } from "@/components/admin/two-factor";
 
+/**
+ * The admin is signed-in only and always rendered fresh, so skip Next's "instant
+ * navigation" check here: it can't pass a page that sends signed-out visitors to
+ * /signin, and in development it showed that as red errors on every admin page.
+ */
+export const instant = false;
+
 export const metadata: Metadata = {
   title: { default: "Admin", template: "%s · Admin" },
   robots: { index: false, follow: false, nocache: true },

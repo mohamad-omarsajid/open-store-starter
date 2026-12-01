@@ -11,6 +11,9 @@ import { PageHeader, Panel, PaymentBadge, Skeleton, StatusBadge, paymentLabels, 
 import { CashReceived, OrderStatusActions, PrintButtons, RefundForm, TrackingForm } from "@/components/admin/order-actions";
 import { fmt, money } from "@/components/admin/format";
 
+/** Admin pages are signed-in only: skip Next's instant-navigation check (see app/admin/layout.tsx). */
+export const instant = false;
+
 export async function generateMetadata({ params }: PageProps<"/admin/orders/[number]">): Promise<Metadata> {
   const { number } = await params;
   return { title: `Order ${decodeURIComponent(number).slice(0, 20)}` };

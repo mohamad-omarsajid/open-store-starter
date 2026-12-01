@@ -6,6 +6,9 @@ import Link from "next/link";
 import { PageHeader, Skeleton, btn } from "@/components/admin/ui";
 import { ShippingEditor } from "@/components/admin/shipping-editor";
 
+/** Admin pages are signed-in only: skip Next's instant-navigation check (see app/admin/layout.tsx). */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Shipping" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;

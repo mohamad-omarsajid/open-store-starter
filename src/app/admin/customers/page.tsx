@@ -7,6 +7,9 @@ import { EmptyState, Icon, PageHeader, Skeleton, btn, input } from "@/components
 import { BlockButton } from "@/components/admin/customer-actions";
 import { ago, money } from "@/components/admin/format";
 
+/** Admin pages are signed-in only: skip Next's instant-navigation check (see app/admin/layout.tsx). */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Customers" };
 
 export default function CustomersPage({ searchParams }: PageProps<"/admin/customers">) {

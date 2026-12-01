@@ -5,6 +5,9 @@ import { loadAllSettings } from "@/components/admin/data";
 import { PageHeader, Skeleton } from "@/components/admin/ui";
 import { ProviderForm } from "@/components/admin/settings-form";
 
+/** Admin pages are signed-in only: skip Next's instant-navigation check (see app/admin/layout.tsx). */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Payments" };
 
 export default function PaymentsPage() {

@@ -5,6 +5,9 @@ import { loadPages } from "@/components/admin/data";
 import { PageHeader, Skeleton } from "@/components/admin/ui";
 import { PageForm } from "@/components/admin/pages-editor";
 
+/** Admin pages are signed-in only: skip Next's instant-navigation check (see app/admin/layout.tsx). */
+export const instant = false;
+
 export const metadata: Metadata = { title: "New page" };
 
 export default function NewPagePage() {

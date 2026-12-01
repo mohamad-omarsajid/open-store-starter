@@ -6,6 +6,9 @@ import { loadReviews } from "@/components/admin/data";
 import { PageHeader, Skeleton, btn } from "@/components/admin/ui";
 import { ReviewCard } from "@/components/admin/review-card";
 
+/** Admin pages are signed-in only: skip Next's instant-navigation check (see app/admin/layout.tsx). */
+export const instant = false;
+
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export const metadata: Metadata = { title: "Reviews" };

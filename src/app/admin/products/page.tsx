@@ -6,6 +6,9 @@ import Link from "next/link";
 import { EmptyState, PageHeader, Skeleton, btn } from "@/components/admin/ui";
 import { ProductsTable } from "@/components/admin/products-table";
 
+/** Admin pages are signed-in only: skip Next's instant-navigation check (see app/admin/layout.tsx). */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Products" };
 
 export default function ProductsPage({ searchParams }: PageProps<"/admin/products">) {

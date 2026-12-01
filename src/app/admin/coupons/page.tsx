@@ -7,6 +7,9 @@ import { PageHeader, Skeleton, btn } from "@/components/admin/ui";
 import { CouponsView } from "@/components/admin/coupons-view";
 import { money } from "@/components/admin/format";
 
+/** Admin pages are signed-in only: skip Next's instant-navigation check (see app/admin/layout.tsx). */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Coupons" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;

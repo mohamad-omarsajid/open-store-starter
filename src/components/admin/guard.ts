@@ -27,7 +27,9 @@ export async function requireAdmin(path: string = "/admin"): Promise<AdminContex
   if (gate.mode === "live") return { mode: "live", user: gate.user };
 
   const next = encodeURIComponent(path.startsWith("/admin") ? path : "/admin");
-  if (gate.code === "login_required" || gate.code === "reauth") redirect(`/signin?next=${next}`);
+  if (gate.code === "login_required") redirect(`/signin?next=${next}`);
+  // Expired admin session: the old session still exists, so tell /signin not to bounce straight back here.
+  if (gate.code === "reauth") redirect(`/signin?next=${next}&reauth=1`);
   if (gate.code === "2fa_required" || gate.code === "2fa_setup_required") return { mode: "2fa", code: gate.code, message: gate.message };
   return { mode: "refused", code: gate.code, message: gate.message };
 }

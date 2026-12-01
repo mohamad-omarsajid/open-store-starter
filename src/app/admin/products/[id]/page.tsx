@@ -7,6 +7,9 @@ import { loadProductEdit } from "@/components/admin/data";
 import { PageHeader, Skeleton } from "@/components/admin/ui";
 import { ProductForm } from "@/components/admin/product-form";
 
+/** Admin pages are signed-in only: skip Next's instant-navigation check (see app/admin/layout.tsx). */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Edit product" };
 
 export default function ProductEditPage({ params }: PageProps<"/admin/products/[id]">) {

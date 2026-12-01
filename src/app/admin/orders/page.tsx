@@ -7,6 +7,9 @@ import { adminNow, loadNeedsActionCount, loadOrders } from "@/components/admin/d
 import { Icon, PageHeader, PaymentBadge, Skeleton, StatusBadge, btn, input, paymentLabels, providerLabels } from "@/components/admin/ui";
 import { ago, fmt, itemsLabel, money } from "@/components/admin/format";
 
+/** Admin pages are signed-in only: skip Next's instant-navigation check (see app/admin/layout.tsx). */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Orders" };
 
 const statuses: OrderStatus[] = ["placed", "confirmed", "packed", "shipped", "delivered", "cancelled", "refunded"];

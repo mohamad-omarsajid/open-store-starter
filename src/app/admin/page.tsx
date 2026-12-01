@@ -10,6 +10,9 @@ import { Icon, PageHeader, Panel, PaymentBadge, Skeleton, StatusBadge } from "@/
 import { a } from "@/components/admin/strings";
 import { ago, fmt, itemsLabel, money, pct } from "@/components/admin/format";
 
+/** Admin pages are signed-in only: skip Next's instant-navigation check (see app/admin/layout.tsx). */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Dashboard" };
 
 export default function DashboardPage({ searchParams }: PageProps<"/admin">) {

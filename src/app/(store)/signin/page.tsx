@@ -12,13 +12,20 @@ import { devAdminLoginEnabled } from "@/server/auth/dev-login";
 
 export const metadata: Metadata = { title: "Sign in", robots: { index: false } };
 
-async function Form({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
+async function Form({ searchParams }: { searchParams: Promise<{ next?: string | string[]; reauth?: string | string[] }> }) {
   const sp = await searchParams;
   const next = Array.isArray(sp.next) ? sp.next[0] : sp.next;
-  // Already signed in: go straight on.
-  if (hasDatabase() && (await getCurrentSession())) redirect(safeNext(next));
+  const reauth = (Array.isArray(sp.reauth) ? sp.reauth[0] : sp.reauth) === "1";
+  // Already signed in: go straight on. Not when the admin sent us here because its
+  // sign-in expired: the old session still exists and that would bounce back and forth.
+  if (!reauth && hasDatabase() && (await getCurrentSession())) redirect(safeNext(next));
   return (
     <>
+      {reauth ? (
+        <p role="status" className="mb-5 bg-accent-soft p-3.5 text-sm">
+          Your admin sign-in has expired (they last 12 hours). Sign in again to continue.
+        </p>
+      ) : null}
       <AuthForm next={next} connected={hasDatabase()} googleEnabled={Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET)} />
       {devAdminLoginEnabled() ? <DevAdminLogin /> : null}
     </>

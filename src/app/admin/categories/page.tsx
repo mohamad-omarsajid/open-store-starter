@@ -6,6 +6,9 @@ import { loadCategories } from "@/components/admin/data";
 import { PageHeader, Skeleton, btn } from "@/components/admin/ui";
 import { TaxonomyEditor } from "@/components/admin/taxonomy-editor";
 
+/** Admin pages are signed-in only: skip Next's instant-navigation check (see app/admin/layout.tsx). */
+export const instant = false;
+
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export const metadata: Metadata = { title: "Categories" };

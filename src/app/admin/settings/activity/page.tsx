@@ -6,6 +6,9 @@ import { AUDIT_PAGE, loadAudit, loadSecurityEvents, type AuditRow } from "@/comp
 import { EmptyState, PageHeader, Skeleton, btn, input } from "@/components/admin/ui";
 import { fmt } from "@/components/admin/format";
 
+/** Admin pages are signed-in only: skip Next's instant-navigation check (see app/admin/layout.tsx). */
+export const instant = false;
+
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export const metadata: Metadata = { title: "Activity log" };

@@ -5,6 +5,9 @@ import { loadTax } from "@/components/admin/data";
 import { PageHeader, Skeleton } from "@/components/admin/ui";
 import { TaxEditor } from "@/components/admin/tax-editor";
 
+/** Admin pages are signed-in only: skip Next's instant-navigation check (see app/admin/layout.tsx). */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Tax" };
 
 export default function TaxPage() {

@@ -6,6 +6,9 @@ import { loadInventory } from "@/components/admin/data";
 import { Icon, PageHeader, Skeleton, btn, input } from "@/components/admin/ui";
 import { InventoryList } from "@/components/admin/inventory-list";
 
+/** Admin pages are signed-in only: skip Next's instant-navigation check (see app/admin/layout.tsx). */
+export const instant = false;
+
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export const metadata: Metadata = { title: "Inventory" };

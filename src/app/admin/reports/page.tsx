@@ -9,6 +9,9 @@ import { ExportCsv } from "@/components/admin/report-export";
 import { csvRows, explain, paymentMethodLabel, type ReportData, type ReportKind } from "@/components/admin/reports-data";
 import { fmt, money } from "@/components/admin/format";
 
+/** Admin pages are signed-in only: skip Next's instant-navigation check (see app/admin/layout.tsx). */
+export const instant = false;
+
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export const metadata: Metadata = { title: "Reports" };

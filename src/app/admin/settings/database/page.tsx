@@ -5,6 +5,9 @@ import { loadDatabaseStatus } from "@/components/admin/data";
 import { PageHeader, Skeleton } from "@/components/admin/ui";
 import { DatabasePanel } from "@/components/admin/database-panel";
 
+/** Admin pages are signed-in only: skip Next's instant-navigation check (see app/admin/layout.tsx). */
+export const instant = false;
+
 export const metadata: Metadata = { title: "Database" };
 
 export default function DatabasePage() {
