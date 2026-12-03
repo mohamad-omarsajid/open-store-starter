@@ -15,6 +15,8 @@ Tailwind CSS. One app: pages, API routes and server actions deploy together.
 
 ## Contents
 
+Running the shop day to day (admin A to Z, Google sign-in step by step): see **[STORE-GUIDE.md](STORE-GUIDE.md)**.
+
 - [Features](#features)
 - [Requirements](#requirements)
 - [Quick start (temporary database, 5 minutes)](#quick-start-temporary-database-5-minutes)
