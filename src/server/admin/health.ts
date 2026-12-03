@@ -36,7 +36,7 @@ export async function healthCheck(db: DB) {
   );
 
   const security = await getSetting(db, "security");
-  add("admin_2fa", security.adminTotpRequired, "danger", "Two-factor sign-in is required for the admin");
+  add("admin_2fa", security.adminTotpRequired, "info", "Optional: the admin also asks for an authenticator-app code");
 
   const providers = await providerAdminView(db);
   const enabled = providers.filter((p) => p.enabled);

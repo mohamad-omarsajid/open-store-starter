@@ -24,7 +24,7 @@ async function General() {
   const d = await loadAllSettings(ctx);
   return (
     <>
-      <PageHeader title="General" crumbs={[{ label: "Settings" }]} lead="Contact details and currencies. Saving asks for a fresh code from your authenticator app." />
+      <PageHeader title="General" crumbs={[{ label: "Settings" }]} lead="Contact details and currencies." />
       <GeneralForm store={d.store} currency={d.currency} />
     </>
   );

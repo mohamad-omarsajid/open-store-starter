@@ -15,6 +15,7 @@ import type { listAudit } from "./audit-log";
 import { notConfiguredStatus, type DatabaseStatus } from "./database";
 import type { getPageAdmin, listPagesAdmin } from "../pages/service";
 import type { providerAdminView } from "../payments/config";
+import type { listManualMethods } from "../payments/manual";
 import type { totpStatus } from "../auth/admin";
 import type { SiteConfig } from "@/config/site";
 
@@ -90,6 +91,7 @@ export const adminReviews = (q: { status?: string; productId?: string; rating?: 
 export const adminShipping = () => adminCall<R<typeof listShipping>>("GET", "shipping");
 export const adminTax = () => adminCall<{ settings: unknown; rates: unknown[] }>("GET", "tax");
 export const adminPayments = () => adminCall<R<typeof providerAdminView>>("GET", "payments");
+export const adminManualPayments = () => adminCall<R<typeof listManualMethods>>("GET", "payments/manual");
 export const adminReports = (q: { from?: string; to?: string; compare?: boolean } = {}) =>
   adminCall<R<typeof report>>("GET", "reports", { query: { from: q.from, to: q.to, compare: q.compare === false ? 0 : undefined } });
 /**

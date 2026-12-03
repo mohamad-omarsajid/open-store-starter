@@ -42,13 +42,15 @@ describe("dev admin session", () => {
     Object.assign(process.env, ok);
     try {
       const r = await createDevAdminSession(db, { ip: "127.0.0.1", userAgent: "test" });
-      expect(r.totp?.secret).toMatch(/^[A-Z2-7]{32}$/); // first time: authenticator created, secret shown once
+      expect(r.totp).toBeNull(); // never sets up an authenticator
       expect(r.cookie.value).toContain(".");
       const sess = await db.query.session.findFirst({ where: eq(s.session.id, r.sessionId) });
-      const admin = await checkAdmin(db, { user: { id: r.userId, email: r.email, role: "admin", blocked: false }, session: { id: r.sessionId, createdAt: sess!.createdAt } }, { sensitive: true });
+      const who = { user: { id: r.userId, email: r.email, role: "admin", blocked: false }, session: { id: r.sessionId, createdAt: sess!.createdAt } };
+      // Counts as an admin-password sign-in; the starting password still has to be replaced.
+      await expect(checkAdmin(db, who)).rejects.toMatchObject({ code: "password_change_required" });
+      const admin = await checkAdmin(db, who, { sensitive: true, allowPasswordChange: true });
       expect(admin.user.role).toBe("admin");
-      const again = await createDevAdminSession(db, { ip: null, userAgent: null });
-      expect(again.totp).toBeNull(); // existing authenticator kept, secret not shown again
+      await createDevAdminSession(db, { ip: null, userAgent: null });
       const accounts = await db.select().from(s.account).where(eq(s.account.userId, r.userId));
       expect(accounts.filter((a) => a.providerId === "google")).toHaveLength(1);
     } finally {

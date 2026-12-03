@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { SignOutButton } from "../account/sign-out-button";
 import { AdminModeProvider, AdminToaster } from "./form-kit";
 import { a, navGroups } from "./strings";
 import { Icon } from "./ui";
@@ -118,6 +119,12 @@ export function AdminShell({ mode, who, brand, children }: { mode: "preview" | "
           <div className="border-t border-line pt-3">
             {who ? <p className="truncate px-3.5 pb-2 text-sm text-ink/60">{who}</p> : null}
             <ViewStore />
+            {mode === "live" ? (
+              <Link href="/admin/settings/security#password" className="inline-flex min-h-11 items-center gap-2 rounded-full px-3.5 text-[15px] font-semibold text-ink/80 hover:bg-surface hover:text-ink">
+                Change password
+              </Link>
+            ) : null}
+            {mode === "live" ? <SignOutButton className="inline-flex min-h-11 items-center rounded-full px-3.5 text-[15px] font-semibold text-ink/80 hover:bg-surface hover:text-ink disabled:opacity-60" /> : null}
           </div>
         </aside>
 
@@ -161,6 +168,12 @@ export function AdminShell({ mode, who, brand, children }: { mode: "preview" | "
             </nav>
             <div className="border-t border-line pt-3">
               <ViewStore />
+              {mode === "live" ? (
+                <Link href="/admin/settings/security#password" className="inline-flex min-h-11 items-center gap-2 rounded-full px-3.5 text-[15px] font-semibold text-ink/80 hover:bg-surface hover:text-ink">
+                  Change password
+                </Link>
+              ) : null}
+              {mode === "live" ? <SignOutButton className="inline-flex min-h-11 items-center rounded-full px-3.5 text-[15px] font-semibold text-ink/80 hover:bg-surface hover:text-ink disabled:opacity-60" /> : null}
             </div>
           </div>
         </dialog>

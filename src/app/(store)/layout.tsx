@@ -32,7 +32,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <ThemeStyle theme={site.theme} announcement={site.announcement} />
       {/* Opening animation: every full page load (or once per visit), never on in-app navigation */}
       <IntroGate intro={site.intro} />
-      <Intro config={site.intro} brandName={site.brand.name} brandLogo={site.brand.logoUrl} />
+      <Intro config={site.intro} brand={site.brand} />
       <StoreProvider>
         <div className="store-root flex min-h-dvh flex-col">
           <Header />

@@ -32,6 +32,7 @@ import {
   adminOrder,
   adminOrders,
   adminPayments,
+  adminManualPayments,
   adminProduct,
   adminProducts,
   adminReports,
@@ -53,6 +54,7 @@ import { siteDefaults, withSiteDefaults, type SiteConfig } from "@/config/site";
 import type { AdminContext } from "./guard";
 import { buildAlerts, computeKpis, filterHref, dailySeries, lowStock, revenueOf, topProducts, type Alert, type DayPoint, type Kpi, type Range, type TopProduct } from "./metrics";
 import { money } from "./format";
+import { paymentPlugins } from "@/server/payments/plugins";
 
 /**
  * Where the admin screens get their data. Live mode (database connected,
@@ -323,7 +325,7 @@ export async function loadProductRows(ctx: Ctx): Promise<ProductRowData[]> {
     status: p.status,
     photo: p.art?.photo ?? null,
     photoAlt: p.art?.photoAlt ?? "",
-    optionName: "Option",
+    optionName: (p as { optionName?: string }).optionName || "Option",
     featured: Boolean((p as { featured?: boolean }).featured),
     variants: inv
       .filter((v) => v.productId === p.id)
@@ -760,6 +762,59 @@ export function loadAllSettings(ctx: Ctx) {
     emailTemplates: settingSchemas.emailTemplates.parse({}),
     security: settingSchemas.security.parse({}),
   });
+}
+
+// ---------------------------------------------------------------- payments
+
+/** One gateway card on /admin > Payments. */
+export type PaymentProviderView = Omit<PreviewProvider, "id"> & {
+  id: string;
+  kind: "online" | "offline";
+  /** Switched on and every required key present. */
+  connected: boolean;
+  setupHelp: { label: string; url: string; steps: string } | null;
+};
+export type ManualMethodView = { id: string; name: string; instructions: string; countries: string[]; enabled: boolean };
+
+/** Gateways (Stripe, PayPal, JazzCash, cash on delivery) plus the owner's manual methods. */
+export async function loadPayments(ctx: Ctx): Promise<{ providers: PaymentProviderView[]; manual: ManualMethodView[] }> {
+  if (ctx.mode === "preview") {
+    const providers = paymentPlugins.map((plugin): PaymentProviderView => {
+      const p = previewProviders.find((x) => x.id === plugin.id);
+      const fields =
+        p?.fields ??
+        plugin.settingsSchema.map((f) => ({ key: f.key, label: f.label, type: f.type, required: Boolean(f.required), options: f.options, help: f.help, env: f.env, value: null, hint: null, set: false, source: null }));
+      const missing = p?.missing ?? plugin.settingsSchema.filter((f) => f.required).map((f) => f.key);
+      const enabled = p?.enabled ?? false;
+      return {
+        id: plugin.id,
+        name: p?.name ?? plugin.name,
+        description: p?.description ?? plugin.description,
+        enabled,
+        fields,
+        missing,
+        kind: plugin.kind,
+        connected: enabled && missing.length === 0,
+        setupHelp: plugin.setupHelp ?? null,
+      };
+    });
+    return { providers, manual: [] };
+  }
+  const [providers, manual] = await Promise.all([adminPayments().then(unwrap), adminManualPayments().then(unwrap)]);
+  return {
+    providers: providers.map((p) => ({
+      id: p.id,
+      name: p.name,
+      description: p.description,
+      enabled: p.enabled,
+      missing: p.missing,
+      kind: p.kind,
+      connected: p.connected,
+      setupHelp: p.setupHelp,
+      fields: p.fields.map((f) => ({ ...f, source: f.source as PreviewProvider["fields"][number]["source"] })),
+    })),
+    manual,
+  };
 }
 
 /** Orders waiting for the shop: placed, confirmed or packed. */

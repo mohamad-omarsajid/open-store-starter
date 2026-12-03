@@ -60,6 +60,7 @@ export function ProductForm({ initial, categories, storeName }: { initial: Initi
     seoKeywords: initial.seoKeywords,
     featured: initial.featured,
     status: initial.status,
+    optionName: initial.optionName === "Option" ? "" : initial.optionName,
   });
   const [variants, setVariants] = useState<VariantDraft[]>(() =>
     initial.variants.map((v, i) => ({
@@ -89,6 +90,8 @@ export function ProductForm({ initial, categories, storeName }: { initial: Initi
   const dirty = JSON.stringify({ f, variants, photo, alt, photo2 }) !== snapshot && save.state.kind !== "done";
   useUnsavedGuard(dirty);
 
+  /** What one choice is called in this form ("Size", "Colour"...); "Option" when left empty. */
+  const optLabel = f.optionName.trim() || "Option";
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
   const setV = (key: string, k: keyof VariantDraft, v: string) => setVariants((list) => list.map((x) => (x.key === key ? { ...x, [k]: v } : x)));
 
@@ -134,7 +137,7 @@ export function ProductForm({ initial, categories, storeName }: { initial: Initi
     save.run({
       id: initial.id,
       ...f,
-      optionName: initial.optionName,
+      optionName: f.optionName.trim() || "Option",
       ...photoPayload(),
       name: f.name.trim(),
       variants: variants.map((v) => ({
@@ -226,26 +229,31 @@ export function ProductForm({ initial, categories, storeName }: { initial: Initi
           </div>
         </Panel>
 
-        <Panel title={`Pricing & ${initial.optionName.toLowerCase()}s`} action={<span className="text-sm text-ink/60">Prices in £, VAT included</span>}>
+        <Panel title={`Pricing & ${optLabel.toLowerCase()}s`} action={<span className="text-sm text-ink/60">Prices in £, VAT included</span>}>
           {errors.variants ? <p className="mb-3 text-sm font-semibold text-alert-ink">{errors.variants}</p> : null}
+          <div className="mb-4 max-w-sm">
+            <Field label="What do the choices differ by?" hint="For example Size, Colour, Volume, Weight or Flavour. Leave empty if the product has just one version.">
+              {(a) => <input {...a} value={f.optionName} onChange={(e) => set("optionName", e.target.value)} maxLength={40} placeholder="Size" className={input} />}
+            </Field>
+          </div>
           <ul className="space-y-3">
             {variants.map((v, i) => (
               <li key={v.key} className="rounded-2xl bg-surface p-3.5">
                 <div className="mb-2 flex items-center justify-between">
                   <p className="text-sm font-bold">
-                    {initial.optionName} {i + 1}
+                    {optLabel} {i + 1}
                   </p>
                   <button
                     type="button"
                     onClick={() => setVariants((l) => l.filter((x) => x.key !== v.key))}
                     className="rounded-full px-2 text-sm font-semibold text-alert-ink underline-offset-4 hover:underline"
-                    aria-label={`Remove ${initial.optionName.toLowerCase()} ${v.label || i + 1}`}
+                    aria-label={`Remove ${optLabel.toLowerCase()} ${v.label || i + 1}`}
                   >
                     Remove
                   </button>
                 </div>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-                  <Field label={initial.optionName} error={errors[`${v.key}.label`]}>
+                  <Field label={optLabel} error={errors[`${v.key}.label`]}>
                     {(a) => <input {...a} value={v.label} onChange={(e) => setV(v.key, "label", e.target.value)} className={input} />}
                   </Field>
                   <Field label="SKU" error={errors[`${v.key}.sku`]}>
@@ -275,7 +283,7 @@ export function ProductForm({ initial, categories, storeName }: { initial: Initi
             onClick={() => setVariants((l) => [...l, { key: `new-${Date.now()}`, id: "", label: "", sku: "", price: l[0]?.price ?? "", compareAt: "", stock: "0", low: "5", weightGrams: l[0]?.weightGrams ?? 0 }])}
             className={`${btn.small} mt-3`}
           >
-            + Add {initial.optionName.toLowerCase()}
+            + Add {optLabel.toLowerCase()}
           </button>
         </Panel>
 
@@ -340,7 +348,7 @@ export function ProductForm({ initial, categories, storeName }: { initial: Initi
                 <dd className="font-semibold tabular-nums">{stock}</dd>
               </div>
               <div>
-                <dt className="text-sm text-ink/60">{initial.optionName}s</dt>
+                <dt className="text-sm text-ink/60">{optLabel}s</dt>
                 <dd className="font-semibold tabular-nums">{variants.length}</dd>
               </div>
               <div>

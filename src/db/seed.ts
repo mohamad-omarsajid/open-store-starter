@@ -76,7 +76,7 @@ export async function seedDefaults(db: DB, input: SeedInput) {
       },
       { key: "currency", value: { base: input.baseCurrency, currencies: input.currencies } },
       { key: "tax", value: { enabled: true, pricesIncludeTax: true, taxShipping: true } },
-      { key: "security", value: { adminTotpRequired: true, stepUpFreshMinutes: 10 } },
+      { key: "security", value: { adminTotpRequired: false, stepUpFreshMinutes: 10 } },
     ])
     .onConflictDoNothing();
 

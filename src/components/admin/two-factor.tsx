@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SignOutButton } from "../account/sign-out-button";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { adminEnableTotp, adminStartTotpSetup, adminVerifyTotp } from "@/server/admin/actions";
@@ -19,9 +20,12 @@ export function TwoFactorScreen({ code, message }: { code: "2fa_required" | "2fa
         <h1 className="mt-1 font-display text-3xl font-extrabold tracking-[-0.04em]">{code === "2fa_setup_required" ? "Set up your authenticator" : "Enter your code"}</h1>
         <p className="mt-2 text-ink/70">{message}</p>
         {code === "2fa_setup_required" ? <Setup /> : <Verify />}
-        <Link href="/" className="mt-6 inline-block rounded text-sm font-semibold text-ink/65 underline underline-offset-4">
-          Back to the store
-        </Link>
+        <div className="mt-6 flex items-center gap-4 text-sm font-semibold text-ink/65">
+          <Link href="/" className="rounded underline underline-offset-4">
+            Back to the store
+          </Link>
+          <SignOutButton className="rounded underline underline-offset-4 disabled:opacity-60" />
+        </div>
       </div>
     </div>
   );

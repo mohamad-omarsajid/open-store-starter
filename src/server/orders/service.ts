@@ -3,6 +3,7 @@ import type { DB } from "@/db/types";
 import * as s from "@/db/schema";
 import { AppError, conflict, notFound } from "../errors";
 import type { WebhookEvent } from "../payments/types";
+import { isOfflineProvider } from "../payments/plugins";
 
 export type OrderStatus = (typeof s.orderStatus.enumValues)[number];
 export type PaymentStatus = (typeof s.paymentStatus.enumValues)[number];
@@ -175,11 +176,11 @@ export async function setTracking(db: DB, orderId: string, courier: string | nul
 export async function markPaidOffline(db: DB, orderId: string, actor: string) {
   return db.transaction(async (tx) => {
     const order = await lockOrder(tx, orderId);
-    if (order.paymentProvider !== "cod") throw new AppError("not_offline", "Only cash on delivery orders are marked paid by hand");
+    if (!isOfflineProvider(order.paymentProvider)) throw new AppError("not_offline", "Only cash on delivery and manual payment orders are marked paid by hand");
     if (order.paymentStatus === "paid") return { order, changed: false };
     if (order.status === "cancelled") throw conflict("cancelled", "Order is cancelled");
     const [updated] = await tx.update(s.orders).set({ paymentStatus: "paid", paidAt: new Date() }).where(eq(s.orders.id, orderId)).returning();
-    await addEvent(tx, { orderId, paymentStatus: "paid", note: "Cash received", actor });
+    await addEvent(tx, { orderId, paymentStatus: "paid", note: order.paymentProvider === "cod" ? "Cash received" : "Payment received", actor });
     return { order: updated, changed: true };
   });
 }
@@ -328,7 +329,8 @@ export async function expireStaleOrders(db: DB, ttlMinutes: number) {
       and(
         eq(s.orders.status, "placed"),
         sql`${s.orders.paymentStatus} in ('unpaid','pending')`,
-        sql`${s.orders.paymentProvider} <> 'cod'`,
+        // Offline orders (cash on delivery, manual methods like bank transfer) wait for the admin.
+        sql`${s.orders.paymentProvider} <> 'cod' and ${s.orders.paymentProvider} not like 'manual:%'`,
         sql`${s.orders.createdAt} < now() - make_interval(mins => ${ttlMinutes})`,
       ),
     )

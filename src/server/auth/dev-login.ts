@@ -2,10 +2,8 @@ import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import type { DB } from "@/db/types";
 import * as s from "@/db/schema";
-import { encrypt } from "../security/crypto";
 import { adminEmail } from "./admin-email";
-import { newSecret, otpauthUri } from "./totp";
-import { ADMIN_SESSION_MAX_HOURS } from "./admin";
+import { ADMIN_PASSWORD_PROVIDER, ADMIN_SESSION_DAYS } from "./admin-password";
 
 /**
  * LOCAL DEVELOPMENT ONLY: sign in as the admin without Google (which usually isn't set up locally).
@@ -18,17 +16,16 @@ import { ADMIN_SESSION_MAX_HOURS } from "./admin";
  * Otherwise the route answers 404 and this module refuses.
  *
  * It creates the same rows a real Google sign-in creates (Google account link, session), so the
- * normal admin check still runs unchanged. 2FA: if no authenticator is set up yet, one is created and
- * its secret returned once; this sign-in counts as the 2FA check for its own session (fresh for 10 min,
- * press the button again later). Production 2FA rules are untouched.
+ * normal admin check still runs unchanged. Until the owner chooses an admin password it counts as
+ * the starting-password sign-in (then they must choose one); after that it doesn't open the admin.
+ * It never sets up an authenticator.
  */
 
 const LOCAL_HOSTS = ["localhost", "127.0.0.1", "::1", "[::1]"];
 
-export function devAdminLoginEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+/** Not production, and the database is on this machine (the temporary development database). */
+export function isLocalDev(env: NodeJS.ProcessEnv = process.env): boolean {
   if (env.NODE_ENV === "production") return false;
-  if (env.ALLOW_DEV_ADMIN_LOGIN !== "1") return false;
-  if (!env.ADMIN_EMAIL?.trim() || (env.BETTER_AUTH_SECRET ?? "").length < 32) return false;
   try {
     const db = new URL(env.DATABASE_URL ?? "");
     // libpq lets ?host= / ?hostaddr= override the host written in the URL.
@@ -37,6 +34,12 @@ export function devAdminLoginEnabled(env: NodeJS.ProcessEnv = process.env): bool
   } catch {
     return false;
   }
+}
+
+export function devAdminLoginEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  if (env.ALLOW_DEV_ADMIN_LOGIN !== "1") return false;
+  if (!env.ADMIN_EMAIL?.trim() || (env.BETTER_AUTH_SECRET ?? "").length < 32) return false;
+  return isLocalDev(env);
 }
 
 /** The request must be addressed to this machine (not a LAN IP, a tunnel or a rebinding DNS name). */
@@ -73,22 +76,18 @@ export async function createDevAdminSession(db: DB, meta: { ip: string | null; u
 
   const token = randomBytes(24).toString("base64url");
   const sessionId = randomUUID();
-  const expiresAt = new Date(Date.now() + ADMIN_SESSION_MAX_HOURS * 3600_000);
+  const expiresAt = new Date(Date.now() + ADMIN_SESSION_DAYS * 86400_000);
   await db
     .insert(s.session)
     .values({ id: sessionId, token, userId: user.id, expiresAt, ipAddress: meta.ip, userAgent: `${meta.userAgent ?? ""} (dev login)`.slice(0, 300) });
 
-  // Authenticator: keep an existing one; otherwise create it (secret shown once).
-  let totp: { secret: string; uri: string } | null = null;
-  const existing = await db.query.adminTotp.findFirst({ where: eq(s.adminTotp.userId, user.id) });
-  if (!existing?.enabled) {
-    const secret = newSecret();
-    await db
-      .insert(s.adminTotp)
-      .values({ userId: user.id, secretEnc: encrypt(secret), enabled: true, backupCodes: [] })
-      .onConflictDoUpdate({ target: s.adminTotp.userId, set: { secretEnc: encrypt(secret), enabled: true, backupCodes: [], lastUsedStep: null } });
-    totp = { secret, uri: otpauthUri(secret, email, "Store admin (local)") };
-  }
+  // Counts as an admin-password sign-in only while no password has been chosen (like typing "admin").
+  // Once the owner has chosen one, this button no longer opens the admin.
+  const chosen = await db.query.account.findFirst({
+    where: and(eq(s.account.userId, user.id), eq(s.account.providerId, ADMIN_PASSWORD_PROVIDER)),
+  });
+  if (!chosen) await db.insert(s.adminPasswordSession).values({ sessionId });
+  const totp: { secret: string; uri: string } | null = null;
   await db.insert(s.adminStepUp).values({ sessionId, verifiedAt: new Date() });
 
   return {

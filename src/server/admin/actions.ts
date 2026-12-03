@@ -2,8 +2,8 @@
 
 /**
  * Admin Server Actions. Each one goes through the same guarded admin router as
- * /api/admin/* (session + ADMIN_EMAIL + role + Google + 2FA, fresh 2FA for
- * sensitive ones), writes the audit log, emails the customer where relevant and
+ * /api/admin/* (admin-password session + ADMIN_EMAIL + role, plus 2FA if the
+ * owner turned it on, fresh for sensitive ones), writes the audit log, emails the customer where relevant and
  * refreshes the cached catalogue.
  *
  * `code` (optional, last argument): a 6-digit authenticator code or a backup code.
@@ -28,6 +28,13 @@ async function withCode<T>(code: string | undefined, run: () => Promise<AdminRes
 async function orderId(number: string): Promise<AdminResult<string>> {
   const r = await adminCall<{ order: { id: string } }>("GET", `orders/by-number/${encodeURIComponent(number)}`);
   return r.ok ? { ok: true, data: r.data.order.id } : r;
+}
+
+// ------------------------------ Password -------------------------------------
+
+/** Changes the admin password (needs the current one). Signs out the admin's other browsers. */
+export async function adminChangePassword(current: string, next: string, code?: string) {
+  return withCode(code, () => adminCall<{ ok: true }>("POST", "password", { body: { current, next } }));
 }
 
 // ------------------------------ 2FA ------------------------------------------

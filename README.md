@@ -49,7 +49,7 @@ Tailwind CSS. One app: pages, API routes and server actions deploy together.
 - Currencies (GBP, USD, PKR by default) with your own exchange rates
 - Cookie consent, privacy page, maintenance mode (503 page), sitemap and robots
 
-**Admin** (one Google account, authenticator-app 2FA)
+**Admin** (one password, optional authenticator-app 2FA)
 - Dashboard that explains the numbers (today vs yesterday, this week vs last week, alerts)
 - Products (variants, images, SEO, featured, bulk edit, CSV import/export), inventory with stock history
 - Orders (status timeline, courier + tracking, refunds, printable invoice and packing slip)
@@ -85,7 +85,8 @@ Open `.env.local` and set at least:
 
 ```bash
 BETTER_AUTH_SECRET=<32+ random characters>   # openssl rand -base64 32
-ADMIN_EMAIL=<the Google account that will run the shop>
+ADMIN_EMAIL=<your email>
+ADMIN_PASSWORD=<a long random starting password (live site only)>
 ```
 
 The `DATABASE_URL` in `.env.example` already points at the temporary database. Start it (terminal 1):
@@ -103,10 +104,9 @@ npm run dev
 
 Open http://localhost:3000. The shop, search, accounts and checkout (cash on delivery) all work.
 
-**Admin without Google (local only):** add `ALLOW_DEV_ADMIN_LOGIN=1` to `.env.local`, restart `npm run dev`, and use
-**Sign in as admin (local development only)** on the sign-in page. It works only in development with a database on
-localhost, and is logged in the admin audit log. The first time, it shows your authenticator-app secret once: add it to
-your phone if you want codes; pressing the button again also counts as the 2FA check for 10 minutes.
+**Admin on your computer:** open http://localhost:3000/admin and enter `admin`, then choose your own password.
+(`ALLOW_DEV_ADMIN_LOGIN=1` also shows a one-click **Sign in as admin (local development only)** button on /signin;
+it works only in development with a database on localhost.)
 
 > **The temporary database is for development only.** It runs on your machine, holds one connection at a
 > time and is not backed up. Admin → Settings → Database shows which database you're on.
@@ -138,13 +138,22 @@ To move data from the temporary database: `npm run backup` (with the old URL), t
 
 ## Admin login
 
-The admin is **one Google account**: the address in `ADMIN_EMAIL`. Any other account is refused on the
-server, and that address can't sign in with a password.
+The admin is opened with **one password**, for the account in `ADMIN_EMAIL`.
 
-1. Set up Google sign-in ([below](#google-sign-in)) and `ADMIN_EMAIL`, then run `npm run setup`.
-2. Open `/admin` (or your `ADMIN_PATH`) and sign in with that Google account.
-3. Set up an authenticator app (Google Authenticator, 1Password, Authy…) when asked, and keep the backup
-   codes. Sensitive actions (refunds, payment keys, settings, prices) ask for a fresh code.
+1. Set `ADMIN_EMAIL`, then run `npm run setup` (or `npm run db:dev` on your computer).
+2. Open `/admin` (or your `ADMIN_PATH`) and enter the starting password:
+   - on your own computer with the temporary database: `admin`
+   - on a live site: the value of `ADMIN_PASSWORD` in your host's settings (required there; "admin" never works on a live site)
+3. You're asked to choose your own password straight away. Nothing else opens until you do.
+4. That browser stays signed in (up to `ADMIN_SESSION_DAYS`, default 400) until you press **Sign out**.
+   Change the password any time in **Settings → Password & security** (or **Change password** in the sidebar);
+   doing so signs out every other browser.
+
+Forgot the password? Run `npm run admin:reset-password` where the store's `DATABASE_URL` is set. It removes the
+chosen password and signs the admin out everywhere; the starting password works again and you choose a new one.
+
+Optional extra: turn on an authenticator-app code in Settings → Password & security. Signing in to the shop
+with the admin's email (Google or the email form) does not open the admin; only the admin password does.
 
 Customers sign in with email + password or Google from the shop. The admin link appears in the account menu
 only for the admin.
@@ -161,13 +170,14 @@ only for the admin.
 | `DATABASE_POOL_MAX` | no | Max DB connections per server (2 for the temporary DB, 5 for Neon) |
 | `APP_URL`, `BETTER_AUTH_URL` | yes | Public address of the shop, no trailing slash (https in production) |
 | `BETTER_AUTH_SECRET` | yes | 32+ random characters; signs sessions |
-| `ADMIN_EMAIL` | yes | The one Google account allowed into the admin |
+| `ADMIN_EMAIL` | yes | The admin account's email |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | for admin + Google sign-in | Google OAuth client |
 | `REQUIRE_EMAIL_VERIFICATION` | no | `true` = customers confirm their email first |
 | `ALLOW_DEV_ADMIN_LOGIN` | local dev only | `1` = admin sign-in button without Google (only with a localhost DB, never in production) |
 | `ADMIN_PATH` | recommended | Secret admin address, e.g. `/manage-7k2x` (then `/admin` is 404) |
 | `ENCRYPTION_KEY` | recommended | Encrypts payment keys and the 2FA secret (`openssl rand -base64 32`) |
-| `ADMIN_SESSION_MAX_HOURS` | no | Admin re-sign-in interval (default 12) |
+| `ADMIN_PASSWORD` | on a live site | Starting admin password until you choose your own (locally it's `admin`) |
+| `ADMIN_SESSION_DAYS` | no | Days a browser stays signed in to the admin (default 400) |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | recommended | Cloudflare bot check on sign-in and checkout |
 | `RATE_LIMIT_STORE` | no | `memory` (one server) or `database` (several) |
 | `TRUSTED_ORIGINS` | no | Extra allowed origins (staging domains) |
@@ -327,8 +337,9 @@ merge cleanly.
 ## Security
 
 - Prices, stock, discounts, tax and order status are decided on the server, inside database transactions.
-- Admin: one Google account, admin role in the database, authenticator-app 2FA (fresh code for sensitive
-  actions), short admin sessions, every admin action in an audit log.
+- Admin: one password (hashed; a starting password that must be replaced on first sign-in, and "admin" only
+  on a local setup), admin role in the database, rate-limited sign-in, optional authenticator-app 2FA (fresh
+  code for sensitive actions), every admin action in an audit log.
 - Zod validation on every endpoint, rate limits, CSRF origin checks, CSP/HSTS/frame headers, Turnstile.
 - Payment webhooks verified by signature and processed once; no card data touches this server.
 - Uploads checked by file signature and size (no SVG); payment keys and the 2FA secret encrypted at rest.

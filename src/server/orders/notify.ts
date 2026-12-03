@@ -6,6 +6,7 @@ import { sendEmail } from "../email/send";
 import { orderStatusEmail } from "../email/templates";
 import { getSettings } from "../settings";
 import { appUrl } from "../payments/config";
+import { isOfflineProvider } from "../payments/plugins";
 import { statusLabels } from "./service";
 
 /**
@@ -25,7 +26,7 @@ export async function notifyOrder(db: DB, orderId: string) {
     const statusEvents = pending.filter((e) => e.status);
     if (!statusEvents.length) return;
     // Online orders: skip the "placed" email; the "confirmed" one follows the payment.
-    const toSend = statusEvents.filter((e) => !(e.status === "placed" && order.paymentProvider !== "cod"));
+    const toSend = statusEvents.filter((e) => !(e.status === "placed" && !isOfflineProvider(order.paymentProvider)));
 
     const cfg = await getSettings(db, ["store", "emailTemplates"]);
     const items = await db.select().from(s.orderItems).where(eq(s.orderItems.orderId, orderId));

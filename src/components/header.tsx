@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { currencies, type CurrencyCode } from "@/config/store";
 import { t } from "@/config/strings";
+import { BrandMark } from "./brand-mark";
 import { AnnouncementBar } from "./announcement-bar";
 import { SearchBox } from "./search-box";
 import { useStore } from "./store-provider";
@@ -13,12 +14,7 @@ export function Logo({ className = "" }: { className?: string }) {
   const { brand } = useSite();
   return (
     <Link href="/" className={`font-display text-[1.6rem] font-extrabold uppercase leading-none tracking-[-0.04em] ${className}`} aria-label={`${brand.name} home`}>
-      {brand.logoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- owner-uploaded logo of unknown size/format
-        <img src={brand.logoUrl} alt={brand.name} style={{ height: brand.logoHeight }} className="block w-auto max-w-[180px] object-contain" />
-      ) : (
-        brand.name
-      )}
+      <BrandMark brand={brand} />
     </Link>
   );
 }

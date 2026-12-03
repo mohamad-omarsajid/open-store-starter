@@ -5,10 +5,12 @@ import * as s from "@/db/schema";
 import { AppError, notFound } from "../errors";
 import { invalidateCatalog } from "../cache";
 import { disableTotp, enableTotp, startTotpSetup, totpStatus, verifyTotp } from "../auth/admin";
+import { changeAdminPassword, hasAdminPassword } from "../auth/admin-password";
 import { changeStatus, markPaidOffline, setTracking } from "../orders/service";
 import { notifyOrder } from "../orders/notify";
 import { providerAdminView, saveProviderSettings } from "../payments/config";
-import { getPlugin } from "../payments/plugins";
+import { getBuiltinPlugin } from "../payments/plugins";
+import { MANUAL_PREFIX, createManualMethod, deleteManualMethod, listManualMethods, manualMethodInput, updateManualMethod } from "../payments/manual";
 import { replyToReview, setReviewStatus } from "../reviews/service";
 import { getSetting, settingSchemas, updateSetting, type SettingKey } from "../settings";
 import { uploadImageFromRequest } from "../uploads/images";
@@ -58,7 +60,26 @@ export const adminRoutes: AdminRoute[] = [
     method: "GET",
     path: "me",
     allowWithoutTotp: true,
-    handler: async (c) => ({ email: c.admin.email, twoFactor: await totpStatus(c.db, c.admin.id, c.admin.sessionId) }),
+    allowPasswordChange: true,
+    handler: async (c) => ({
+      email: c.admin.email,
+      passwordSet: await hasAdminPassword(c.db, c.admin.id),
+      twoFactor: await totpStatus(c.db, c.admin.id, c.admin.sessionId),
+    }),
+  },
+  {
+    // Change the admin password (also the forced change after the first sign-in).
+    method: "POST",
+    path: "password",
+    allowPasswordChange: true,
+    handler: async (c) => {
+      await enforce(c.req, "admin2fa", c.admin.id);
+      await enforceKey("admin2fa", c.admin.id);
+      const { current, next } = await c.body(z.object({ current: z.string().max(200), next: z.string().max(200) }));
+      await changeAdminPassword(c.db, c.admin.id, c.admin.sessionId, current, next, c.req);
+      await c.log("auth.password_changed");
+      return { ok: true };
+    },
   },
   {
     method: "POST",
@@ -686,12 +707,49 @@ export const adminRoutes: AdminRoute[] = [
 
   // ---------------- Payments ----------------
   { method: "GET", path: "payments", handler: (c) => providerAdminView(c.db) },
+  // Owner-defined offline methods (bank transfer, wallet transfer...). Ids look like "manual:<slug>".
+  { method: "GET", path: "payments/manual", handler: (c) => listManualMethods(c.db) },
+  {
+    method: "POST",
+    path: "payments/manual",
+    sensitive: true,
+    handler: async (c) => {
+      const body = await c.body(manualMethodInput, { maxBytes: 8 * 1024 });
+      const m = await createManualMethod(c.db, body);
+      await c.log("payments.manual_create", "payment_provider", m.id, { name: m.name, enabled: m.enabled });
+      return { method: m, methods: await listManualMethods(c.db) };
+    },
+  },
+  {
+    method: "PUT",
+    path: "payments/manual/:slug",
+    sensitive: true,
+    handler: async (c) => {
+      const id = `${MANUAL_PREFIX}${c.params.slug}`;
+      const body = await c.body(manualMethodInput, { maxBytes: 8 * 1024 });
+      const m = await updateManualMethod(c.db, id, body);
+      await c.log("payments.manual_update", "payment_provider", m.id, { name: m.name, enabled: m.enabled });
+      return { method: m, methods: await listManualMethods(c.db) };
+    },
+  },
+  {
+    method: "DELETE",
+    path: "payments/manual/:slug",
+    sensitive: true,
+    handler: async (c) => {
+      const id = `${MANUAL_PREFIX}${c.params.slug}`;
+      await deleteManualMethod(c.db, id);
+      await c.log("payments.manual_delete", "payment_provider", id);
+      return { ok: true, methods: await listManualMethods(c.db) };
+    },
+  },
   {
     method: "PUT",
     path: "payments/:id",
     sensitive: true,
     handler: async (c) => {
-      if (!getPlugin(c.params.id)) throw notFound("Unknown payment provider");
+      // Built-in gateways only; manual methods have their own routes above.
+      if (!getBuiltinPlugin(c.params.id)) throw notFound("Unknown payment provider");
       const body = await c.body(z.object({ enabled: z.boolean().optional(), values: z.record(z.string().max(60), z.unknown()).optional() }));
       const r = await saveProviderSettings(c.db, c.params.id, body);
       // Never log secret values: only which fields changed.

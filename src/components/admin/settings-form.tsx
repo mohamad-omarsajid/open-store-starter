@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import type { PreviewProvider } from "@/data/admin-preview";
+import type { PaymentProviderView, ManualMethodView } from "./data";
 import { ConfirmButton } from "./confirm";
 import { Field, Notice, SubmitFeedback, Toggle, useAdminMode, useAdminSubmit, useUnsavedGuard } from "./form-kit";
 import { Setup } from "./two-factor";
 import { a } from "./strings";
-import { submitDisableTwoFactor, submitEmailTemplates, submitMaintenance, submitPaymentProvider, submitStoreSettings } from "./submit";
+import { submitDeleteManualMethod, submitDisableTwoFactor, submitEmailTemplates, submitMaintenance, submitManualMethod, submitPaymentProvider, submitStoreSettings } from "./submit";
 import { Panel, btn, input } from "./ui";
 import { fmt } from "./format";
 
@@ -275,7 +275,7 @@ export function SecuritySection({ totp, security }: Pick<Props, "totp" | "securi
   const [err, setErr] = useState<string | null>(null);
 
   return (
-    <Panel title="Two-factor sign-in">
+    <Panel title="Authenticator code (optional extra)">
       <div className="flex flex-wrap items-start gap-3">
         <span className={`rounded-full px-3 py-1 text-sm font-bold ${totp.enabled ? "bg-ok-soft text-ok" : "bg-alert-ink text-white"}`}>{totp.enabled ? "On" : "Off"}</span>
         <div className="min-w-0 flex-1 text-[15px] text-ink/75">
@@ -289,7 +289,7 @@ export function SecuritySection({ totp, security }: Pick<Props, "totp" | "securi
             </>
           ) : (
             <>
-              <p>Anyone who gets into the admin Google account can run your store. Turn two-factor on below.</p>
+              <p>Optional: also ask for a 6-digit code from an authenticator app at sign-in, on top of the admin password.</p>
               {mode === "live" ? <Setup /> : <Notice tone="info">{a.previewSave}</Notice>}
             </>
           )}
@@ -312,14 +312,14 @@ export function SecuritySection({ totp, security }: Pick<Props, "totp" | "securi
           >
             <p className="font-semibold text-alert-ink">Turning two-factor off makes the admin much easier to break into.</p>
             <p className="text-[15px] text-ink/75">
-              It needs a current code from your app. Afterwards only the Google password protects refunds, payment keys and customer data.
+              It needs a current code from your app. Afterwards only the admin password protects refunds, payment keys and customer data.
             </p>
             <Field label="Code from your authenticator app" error={err && err.includes("digits") ? err : null}>
               {(a) => <input {...a} inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={code} onChange={(e) => setCode(e.target.value)} className={`${input} max-w-[12rem] font-mono tracking-[0.3em]`} />}
             </Field>
             <label className="flex items-start gap-2 text-[15px]">
               <input type="checkbox" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-alert-ink" />
-              I understand the admin will be protected by the Google password only.
+              I understand the admin will be protected by the admin password only.
             </label>
             {err && !err.includes("digits") ? <p className="text-sm font-semibold text-alert-ink">{err}</p> : null}
             <SubmitFeedback s={s} />
@@ -344,10 +344,10 @@ export function SecuritySection({ totp, security }: Pick<Props, "totp" | "securi
 
 // ----------------------------------------------------------------- payments
 
-export function ProviderForm({ provider }: { provider: PreviewProvider }) {
+export function ProviderForm({ provider }: { provider: PaymentProviderView }) {
   const s = useAdminSubmit(submitPaymentProvider);
   const [enabled, setEnabled] = useState(provider.enabled);
-  const initialOf = (f: PreviewProvider["fields"][number]) => (f.type === "secret" ? "" : Array.isArray(f.value) ? f.value.join(", ") : f.value == null ? "" : String(f.value));
+  const initialOf = (f: PaymentProviderView["fields"][number]) => (f.type === "secret" ? "" : Array.isArray(f.value) ? f.value.join(", ") : f.value == null ? "" : String(f.value));
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(provider.fields.map((f) => [f.key, initialOf(f)])));
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -382,7 +382,16 @@ export function ProviderForm({ provider }: { provider: PreviewProvider }) {
         label={<span className="font-display text-xl font-bold tracking-[-0.02em]">{provider.name}</span>}
         hint={provider.description}
       />
-      {provider.missing.length ? <p className="mt-2 text-sm font-semibold text-alert-ink">Missing: {provider.missing.join(", ")}</p> : null}
+      <ProviderStatus provider={provider} />
+      {provider.setupHelp ? (
+        <details className="mt-3 rounded-2xl bg-surface px-4 py-3 text-[15px]">
+          <summary className="cursor-pointer font-semibold">Where do I get these keys?</summary>
+          <p className="mt-2 text-ink/75">{provider.setupHelp.steps}</p>
+          <a href={provider.setupHelp.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block font-semibold underline underline-offset-4">
+            Open {provider.setupHelp.label} ↗
+          </a>
+        </details>
+      ) : null}
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {provider.fields.map((f) => (
           <Field
@@ -428,6 +437,158 @@ export function ProviderForm({ provider }: { provider: PreviewProvider }) {
       <button type="submit" disabled={s.pending} className={`${btn.primary} mt-4`}>
         {s.needsCode ? "Confirm" : `Save ${provider.name}`}
       </button>
+    </form>
+  );
+}
+
+/** "Connected" = switched on and every required key present (saved here or in the server environment). */
+function ProviderStatus({ provider }: { provider: PaymentProviderView }) {
+  const labels = Object.fromEntries(provider.fields.map((f) => [f.key, f.label]));
+  const missing = provider.missing.map((k) => labels[k] ?? k);
+  const ok = provider.connected;
+  const text = provider.kind === "offline" ? (provider.enabled ? "On" : "Off") : ok ? "Connected" : "Not connected";
+  const why = ok
+    ? provider.kind === "offline"
+      ? "Shown at checkout."
+      : "Customers can pay with it."
+    : !provider.enabled
+      ? missing.length
+        ? `Switched off. Still needed: ${missing.join(", ")}.`
+        : "Switched off: turn it on and save."
+      : `Still needed: ${missing.join(", ")}. Hidden at checkout until then.`;
+  return (
+    <p className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+      <span className={`rounded-full px-2.5 py-0.5 font-semibold ${ok ? "bg-ok-soft text-ok" : "bg-alert/10 text-alert-ink"}`}>{text}</span>
+      <span className="text-ink/65">{why}</span>
+    </p>
+  );
+}
+
+// ------------------------------------------------------ manual payment methods
+
+type ManualDraft = { name: string; instructions: string; countries: string; enabled: boolean };
+const emptyDraft: ManualDraft = { name: "", instructions: "", countries: "", enabled: true };
+
+function draftErrors(d: ManualDraft) {
+  const err: Record<string, string> = {};
+  if (!d.name.trim()) err.name = "Give the method a name.";
+  else if (d.name.trim().length > 60) err.name = "60 characters at most.";
+  if (!d.instructions.trim()) err.instructions = "Tell customers how to pay.";
+  else if (d.instructions.trim().length > 1000) err.instructions = "1000 characters at most.";
+  if (d.countries.trim() && !d.countries.split(",").every((c) => /^[A-Za-z]{2}$/.test(c.trim()))) err.countries = "Two-letter codes separated by commas.";
+  return err;
+}
+
+const toCountries = (v: string) =>
+  v
+    .split(",")
+    .map((c) => c.trim().toUpperCase())
+    .filter(Boolean);
+
+/**
+ * Offline methods the owner defines (bank transfer, EasyPaisa / JazzCash wallet transfer...).
+ * Shown at checkout with their instructions; orders stay Unpaid until marked paid, like cash on delivery.
+ */
+export function ManualMethods({ methods }: { methods: ManualMethodView[] }) {
+  return (
+    <section aria-labelledby="manual-h" className="rounded-[24px] bg-white p-5 sm:p-6">
+      <h2 id="manual-h" className="font-display text-xl font-bold tracking-[-0.02em]">
+        Other ways to pay
+      </h2>
+      <p className="mt-1 text-[15px] text-ink/70">
+        Add your own payment options, such as a bank transfer or sending money to your EasyPaisa or JazzCash wallet. Customers see the instructions at checkout and on
+        their order page. Their orders stay unpaid until you mark them paid on the order page.
+      </p>
+      <div className="mt-4 space-y-4">
+        {methods.map((m) => (
+          <ManualMethodForm key={m.id} method={m} />
+        ))}
+        <ManualMethodForm key={`new-${methods.length}`} />
+      </div>
+    </section>
+  );
+}
+
+function ManualMethodForm({ method }: { method?: ManualMethodView }) {
+  const s = useAdminSubmit(submitManualMethod);
+  const del = useAdminSubmit(submitDeleteManualMethod);
+  const initial: ManualDraft = method
+    ? { name: method.name, instructions: method.instructions, countries: method.countries.join(", "), enabled: method.enabled }
+    : emptyDraft;
+  const [d, setD] = useState<ManualDraft>(initial);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [open, setOpen] = useState(Boolean(method));
+  const set = <K extends keyof ManualDraft>(k: K, v: ManualDraft[K]) => setD((x) => ({ ...x, [k]: v }));
+
+  function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const err = draftErrors(d);
+    setErrors(err);
+    if (Object.keys(err).length) return s.reset();
+    s.run({ id: method?.id, name: d.name.trim(), instructions: d.instructions.trim(), countries: toCountries(d.countries), enabled: d.enabled });
+  }
+
+  if (!method && !open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className={btn.secondary}>
+        + Add a payment method
+      </button>
+    );
+  }
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="rounded-2xl border-2 border-line p-4">
+      {method ? (
+        <Toggle checked={d.enabled} onChange={(v) => set("enabled", v)} label={<span className="font-semibold">{method.name}</span>} hint={d.enabled ? "Shown at checkout" : "Hidden at checkout"} />
+      ) : (
+        <p className="font-semibold">New payment method</p>
+      )}
+      <div className="mt-3 grid gap-4 sm:grid-cols-2">
+        <Field label="Name shown at checkout" error={errors.name} hint="e.g. Bank transfer, EasyPaisa">
+          {(a) => <input {...a} value={d.name} maxLength={60} onChange={(e) => set("name", e.target.value)} className={input} />}
+        </Field>
+        <Field label="Only for these countries" error={errors.countries} hint="Two-letter codes, e.g. PK. Empty = everywhere you ship.">
+          {(a) => <input {...a} value={d.countries} spellCheck={false} onChange={(e) => set("countries", e.target.value)} className={input} />}
+        </Field>
+        <Field label="Instructions for the customer" error={errors.instructions} hint="Account name and number, and what to put as the reference." className="sm:col-span-2">
+          {(a) => <textarea {...a} rows={4} value={d.instructions} maxLength={1000} onChange={(e) => set("instructions", e.target.value)} className={`${input} py-3`} />}
+        </Field>
+      </div>
+      <SubmitFeedback s={s} />
+      <SubmitFeedback s={del} />
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button type="submit" disabled={s.pending} className={btn.primary}>
+          {s.needsCode ? "Confirm" : method ? `Save ${method.name}` : "Add payment method"}
+        </button>
+        {method ? (
+          del.needsCode ? (
+            <button type="button" disabled={del.pending} onClick={() => del.run({ id: method.id, name: method.name })} className={btn.danger}>
+              Confirm removal
+            </button>
+          ) : (
+            <ConfirmButton
+              label="Remove"
+              title={`Remove ${method.name}?`}
+              body="Customers will no longer see it at checkout. Existing orders keep it and can still be marked paid."
+              confirmLabel="Remove"
+              onConfirm={() => del.run({ id: method.id, name: method.name })}
+              disabled={del.pending}
+            />
+          )
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setD(emptyDraft);
+              setErrors({});
+              setOpen(false);
+            }}
+            className={btn.secondary}
+          >
+            Cancel
+          </button>
+        )}
+      </div>
     </form>
   );
 }

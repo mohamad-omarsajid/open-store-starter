@@ -4,6 +4,8 @@ import { createTestDb } from "./test-db";
 import type { DB } from "@/db/types";
 import * as s from "@/db/schema";
 import { checkAdmin, enableTotp, startTotpSetup, verifyTotp } from "../auth/admin";
+import { adminPasswordLogin, changeAdminPassword, initialPassword } from "../auth/admin-password";
+import { updateSetting } from "../settings";
 import { codeAt, currentStep, verifyCode, base32Decode, base32Encode } from "../auth/totp";
 import { placeOrder } from "../checkout/service";
 import { changeStatus, markPaidOffline } from "../orders/service";
@@ -32,6 +34,19 @@ async function adminFixture() {
   return { user: { id: "admin-1", email: "owner@example.com", role: "admin", blocked: false }, session: { id: "sess-1", createdAt: new Date() } };
 }
 
+/** The fixture session signed in with the admin password, and the admin has chosen their own. */
+async function passwordFixture() {
+  const a = await adminFixture();
+  await db.insert(s.adminPasswordSession).values({ sessionId: "sess-1" }).onConflictDoNothing();
+  await db
+    .insert(s.account)
+    .values({ id: "acc-pw", accountId: "admin-1", providerId: "admin-password", userId: "admin-1", password: "x" })
+    .onConflictDoNothing();
+  return a;
+}
+
+const localReq = () => new Request("http://localhost:3000/api/admin-login", { headers: { host: "localhost:3000" } });
+
 describe("TOTP", () => {
   it("round-trips base32 and matches RFC 6238 test vector", () => {
     const secret = base32Encode(Buffer.from("12345678901234567890"));
@@ -51,33 +66,33 @@ describe("TOTP", () => {
 });
 
 describe("admin guard", () => {
-  it("refuses guests, other emails, and admins without Google", async () => {
+  it("refuses guests, other emails, and sessions that didn't use the admin password", async () => {
     await expect(checkAdmin(db, null)).rejects.toMatchObject({ code: "login_required" });
     await db.insert(s.user).values({ id: "cust-x", name: "X", email: "x@example.com", emailVerified: true }).onConflictDoNothing();
     await expect(
       checkAdmin(db, { user: { id: "cust-x", email: "x@example.com", role: "customer", blocked: false }, session: { id: "s", createdAt: new Date() } }),
     ).rejects.toMatchObject({ code: "not_admin" });
     const a = await adminFixture();
-    await expect(checkAdmin(db, a)).rejects.toMatchObject({ code: "google_required" });
+    // e.g. a Google or shop sign-in with the admin's email: not an admin-password session.
+    await expect(checkAdmin(db, a)).rejects.toMatchObject({ code: "login_required" });
   });
 
   it("requires the admin role in the database, not just the email", async () => {
-    const a = await adminFixture();
-    await db.insert(s.account).values({ id: "acc-g", accountId: "g-1", providerId: "google", userId: "admin-1" }).onConflictDoNothing();
+    const a = await passwordFixture();
     await db.update(s.user).set({ role: "customer" }).where(eq(s.user.id, "admin-1"));
     await expect(checkAdmin(db, a)).rejects.toMatchObject({ code: "not_admin" });
     await db.update(s.user).set({ role: "admin" }).where(eq(s.user.id, "admin-1"));
   });
 
-  it("expires old admin sessions", async () => {
-    const a = await adminFixture();
-    await expect(checkAdmin(db, { ...a, session: { id: "sess-1", createdAt: new Date(Date.now() - 13 * 3600_000) } })).rejects.toMatchObject({
-      code: "reauth",
-    });
+  it("keeps an admin-password session signed in (no timer)", async () => {
+    const a = await passwordFixture();
+    await expect(checkAdmin(db, { ...a, session: { id: "sess-1", createdAt: new Date(Date.now() - 90 * 86400_000) } })).resolves.toBeTruthy();
   });
 
-  it("forces 2FA setup, then a 2FA check, then a fresh check for sensitive actions", async () => {
-    const a = await adminFixture();
+  it("when the owner requires 2FA: setup, then a 2FA check, then a fresh check for sensitive actions", async () => {
+    const a = await passwordFixture();
+    await expect(checkAdmin(db, a)).resolves.toBeTruthy(); // the authenticator is optional by default
+    await updateSetting(db, "security", { adminTotpRequired: true });
     await expect(checkAdmin(db, a)).rejects.toMatchObject({ code: "2fa_setup_required" });
     await expect(checkAdmin(db, a, { allowWithoutTotp: true })).resolves.toBeTruthy();
 
@@ -89,6 +104,7 @@ describe("admin guard", () => {
 
     // A new session must pass 2FA again.
     await db.insert(s.session).values({ id: "sess-2", token: "tok-2", userId: "admin-1", expiresAt: new Date(Date.now() + 3600_000) });
+    await db.insert(s.adminPasswordSession).values({ sessionId: "sess-2" });
     const a2 = { ...a, session: { id: "sess-2", createdAt: new Date() } };
     await expect(checkAdmin(db, a2)).rejects.toMatchObject({ code: "2fa_required" });
     await verifyTotp(db, "admin-1", "sess-2", { backupCode: backupCodes[0] });
@@ -384,5 +400,105 @@ describe("review filter and sensitive routes", () => {
     expect(sensitive("POST", "reviews/:id/status")).toBe(false);
     const exp = adminRoutes.find((r) => r.path === "reports/:kind/export");
     expect(exp?.method).toBe("GET");
+  });
+});
+
+describe("admin password", () => {
+  const meta = { ip: null, userAgent: "test" };
+  it("starts as 'admin' only on a local setup; elsewhere only ADMIN_PASSWORD, else refused", () => {
+    const local = { NODE_ENV: "development", DATABASE_URL: "postgresql://p:p@127.0.0.1:5433/db" } as unknown as NodeJS.ProcessEnv;
+    expect(initialPassword(localReq(), local)).toBe("admin");
+    expect(initialPassword(new Request("http://shop.example/", { headers: { host: "shop.example" } }), local)).toBeNull();
+    expect(initialPassword(localReq(), { ...local, NODE_ENV: "production" })).toBeNull();
+    expect(initialPassword(localReq(), { ...local, DATABASE_URL: "postgresql://u:p@ep-x.neon.tech/db" })).toBeNull();
+    expect(initialPassword(null, { NODE_ENV: "production", ADMIN_PASSWORD: " s3cret-start " } as unknown as NodeJS.ProcessEnv)).toBe("s3cret-start");
+  });
+
+  it("first sign-in with the starting password must change it; then only the new one works", async () => {
+    const saved = { NODE_ENV: process.env.NODE_ENV, DATABASE_URL: process.env.DATABASE_URL, ADMIN_PASSWORD: process.env.ADMIN_PASSWORD };
+    Object.assign(process.env, { NODE_ENV: "development", DATABASE_URL: "postgresql://p:p@127.0.0.1:5433/db", ADMIN_PASSWORD: "" });
+    try {
+      await db.delete(s.account).where(eq(s.account.id, "acc-pw"));
+      await expect(adminPasswordLogin(db, "nope", localReq(), meta)).rejects.toMatchObject({ code: "bad_password" });
+      const first = await adminPasswordLogin(db, "admin", localReq(), meta);
+      expect(first.mustChange).toBe(true);
+      const sess = { user: { id: first.user.id, email: first.user.email, role: "admin", blocked: false }, session: { id: first.sessionId, createdAt: new Date() } };
+      await expect(checkAdmin(db, sess)).rejects.toMatchObject({ code: "password_change_required" });
+
+      await expect(changeAdminPassword(db, first.user.id, first.sessionId, "admin", "short", localReq())).rejects.toMatchObject({ code: "weak_password" });
+      await expect(changeAdminPassword(db, first.user.id, first.sessionId, "admin", "admin", localReq())).rejects.toMatchObject({ code: "weak_password" });
+      await expect(changeAdminPassword(db, first.user.id, first.sessionId, "wrong", "a-good-password", localReq())).rejects.toMatchObject({ code: "bad_password" });
+      await changeAdminPassword(db, first.user.id, first.sessionId, "admin", "a-good-password", localReq());
+      await expect(checkAdmin(db, sess)).resolves.toBeTruthy();
+      // Other admin sessions were signed out by the change.
+      expect(await db.query.session.findFirst({ where: eq(s.session.id, "sess-1") })).toBeUndefined();
+
+      await expect(adminPasswordLogin(db, "admin", localReq(), meta)).rejects.toMatchObject({ code: "bad_password" });
+      const again = await adminPasswordLogin(db, "a-good-password", localReq(), meta);
+      expect(again.mustChange).toBe(false);
+      expect(again.expiresAt.getTime() - Date.now()).toBeGreaterThan(300 * 86400_000);
+    } finally {
+      for (const [k, v] of Object.entries(saved)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
+  });
+
+  it("an old 'authenticator required' setting doesn't block the first password change; after it, the code applies", async () => {
+    const saved = { NODE_ENV: process.env.NODE_ENV, DATABASE_URL: process.env.DATABASE_URL, ADMIN_PASSWORD: process.env.ADMIN_PASSWORD };
+    Object.assign(process.env, { NODE_ENV: "development", DATABASE_URL: "postgresql://p:p@127.0.0.1:5433/db", ADMIN_PASSWORD: "" });
+    try {
+      await db.delete(s.account).where(eq(s.account.providerId, "admin-password"));
+      await updateSetting(db, "security", { adminTotpRequired: true });
+      const first = await adminPasswordLogin(db, "admin", localReq(), meta);
+      const sess = { user: { id: first.user.id, email: first.user.email, role: "admin", blocked: false }, session: { id: first.sessionId, createdAt: new Date() } };
+      // Every other page: choose a password first. The change itself: allowed, no code asked.
+      await expect(checkAdmin(db, sess)).rejects.toMatchObject({ code: "password_change_required" });
+      await expect(checkAdmin(db, sess, { allowPasswordChange: true })).resolves.toBeTruthy();
+      await changeAdminPassword(db, first.user.id, first.sessionId, "admin", "another-good-one", localReq());
+      // From now on the owner's authenticator setting applies as before.
+      await expect(checkAdmin(db, sess)).rejects.toMatchObject({ code: "2fa_setup_required" });
+      await expect(checkAdmin(db, sess, { allowWithoutTotp: true })).resolves.toBeTruthy();
+    } finally {
+      await updateSetting(db, "security", { adminTotpRequired: false });
+      for (const [k, v] of Object.entries(saved)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
+  });
+
+  it("the local one-click button stops opening the admin once a password is chosen", async () => {
+    const { createDevAdminSession } = await import("../auth/dev-login");
+    const env = {
+      NODE_ENV: "development",
+      ALLOW_DEV_ADMIN_LOGIN: "1",
+      DATABASE_URL: "postgresql://p:p@127.0.0.1:5433/db",
+    };
+    const saved = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
+    Object.assign(process.env, env);
+    try {
+      // A password was chosen in the previous test.
+      const r = await createDevAdminSession(db, { ip: null, userAgent: null });
+      const who = { user: { id: r.userId, email: r.email, role: "admin", blocked: false }, session: { id: r.sessionId, createdAt: new Date() } };
+      await expect(checkAdmin(db, who, { allowPasswordChange: true, allowWithoutTotp: true })).rejects.toMatchObject({ code: "login_required" });
+    } finally {
+      for (const [k, v] of Object.entries(saved)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
+  });
+
+  it("with no stored password, a live site without ADMIN_PASSWORD refuses even 'admin'", async () => {
+    const saved = process.env.NODE_ENV;
+    Object.assign(process.env, { NODE_ENV: "production" });
+    try {
+      await db.delete(s.account).where(eq(s.account.providerId, "admin-password"));
+      await expect(adminPasswordLogin(db, "admin", localReq(), meta)).rejects.toMatchObject({ code: "setup_needed" });
+    } finally {
+      Object.assign(process.env, { NODE_ENV: saved });
+    }
   });
 });

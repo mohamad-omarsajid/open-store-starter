@@ -226,7 +226,15 @@ export function PaymentBadge({ status }: { status: string }) {
   return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${paymentTone[status] ?? ""}`}>{paymentLabels[status] ?? status}</span>;
 }
 
-export const providerLabels: Record<string, string> = { stripe: "Card (Stripe)", paypal: "PayPal", cod: "Cash on delivery" };
+export const providerLabels: Record<string, string> = { stripe: "Card (Stripe)", paypal: "PayPal", jazzcash: "JazzCash", cod: "Cash on delivery" };
+
+/** Label for an order's payment method, including owner-defined ones ("manual:bank-transfer-1a2b3c" -> "Bank transfer"). */
+export function providerLabel(id: string) {
+  if (providerLabels[id]) return providerLabels[id];
+  if (!id.startsWith("manual:")) return id;
+  const words = id.slice(7).replace(/-[0-9a-f]{6}$/, "").replace(/-/g, " ").trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : "Manual payment";
+}
 
 /** Pill-shaped button/link styles, shared so every screen matches. */
 export const btn = {

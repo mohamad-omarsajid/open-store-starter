@@ -132,7 +132,13 @@ describe("intro (opening animation) and new copy fields", () => {
   };
   it("validates style, content, colours, duration, showOn and lengths", () => {
     expect(bad(() => {})).toBe(true);
-    expect(bad((s) => ((s.intro as { style: string }).style = "explode"))).toBe(false);
+    // Unknown or retired styles (draw, curtain…) fall back to water instead of failing the save.
+    const old = clone();
+    (old.intro as { style: string }).style = "curtain";
+    expect(siteSchema.parse(old).intro.style).toBe("water");
+    expect(bad((s) => ((s.intro as { content: string }).content = "both"))).toBe(true);
+    expect(bad((s) => ((s.brand as { logoMode: string }).logoMode = "both"))).toBe(true);
+    expect(bad((s) => ((s.brand as { logoMode: string }).logoMode = "video"))).toBe(false);
     expect(bad((s) => ((s.intro as { content: string }).content = "video"))).toBe(false);
     expect(bad((s) => (s.intro.background = "white"))).toBe(false);
     expect(bad((s) => (s.intro.durationSeconds = 1))).toBe(false);

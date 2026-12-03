@@ -70,6 +70,8 @@ export interface PaymentPlugin {
   /** ISO currency codes the gateway can charge, or "any". */
   currencies: string[] | "any";
   settingsSchema: SettingField[];
+  /** Shown on /admin/payments: where the owner gets the keys. */
+  setupHelp?: { label: string; url: string; steps: string };
   /** Extra rules (e.g. COD countries and max order). Return a reason string to hide the method. */
   isAvailable?(input: AvailabilityInput, settings: PaymentSettings): true | string;
   createPayment(order: PaymentOrder, ctx: PaymentContext): Promise<CreatePaymentResult>;

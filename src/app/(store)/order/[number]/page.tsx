@@ -64,6 +64,13 @@ async function Order({ params }: { params: Params }) {
         {o.paymentStatus !== "paid" && o.paymentMethod === "cod" ? (
           <p className="mt-4 bg-accent-soft p-4 text-[15px]">Cash on delivery: please have {m(o.total)} ready for the courier.</p>
         ) : null}
+        {o.paymentStatus !== "paid" && o.status !== "cancelled" && o.paymentMethodName ? (
+          <div className="mt-4 bg-accent-soft p-4 text-[15px]">
+            <p className="font-semibold">How to pay: {o.paymentMethodName}</p>
+            {o.paymentInstructions ? <p className="mt-1 whitespace-pre-line">{o.paymentInstructions}</p> : null}
+            <p className="mt-2 text-ink/70">Please use order number {o.number} as the reference. We&apos;ll confirm once your payment arrives.</p>
+          </div>
+        ) : null}
         <div className="mt-8">
           <OrderTimeline order={toTracking(o)} />
         </div>

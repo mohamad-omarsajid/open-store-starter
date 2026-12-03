@@ -156,7 +156,7 @@ html[data-header-hidden="1"] { --header-h: 0px !important; }
 /* Hero slider: slides cross-fade; the active photo eases in a touch */
 .slide { opacity: 0; transition: opacity 900ms var(--ease-soft), visibility 0s linear 900ms; visibility: hidden; }
 .slide[data-active="true"] { opacity: 1; visibility: visible; transition: opacity 900ms var(--ease-soft); }
-.slide img { transform: scale(1.04); transition: transform 6s linear; }
+.slide img { transform: scale(1.1); transition: transform 8s cubic-bezier(.2,.6,.3,1); }
 .slide[data-active="true"] img { transform: scale(1); }
 .slide-copy { opacity: 0; transform: translateY(14px); transition: opacity 600ms var(--ease-soft), transform 600ms var(--ease-soft); }
 .slide[data-active="true"] .slide-copy { opacity: 1; transform: none; transition-delay: 250ms; }
@@ -218,6 +218,8 @@ html[data-header-hidden="1"] { --header-h: 0px !important; }
    Opening animation (components/intro.tsx). One duration, --intro-dur,
    drives every step: the effect plays in the first ~70%, the screen leaves
    in the last ~22%. Pure CSS so it runs before scripts load.
+   The admin previews use the same markup inside a box (.intro-preview),
+   sized with container units, so they match what shoppers see.
    ===================================================================== */
 .intro {
   position: fixed;
@@ -225,22 +227,20 @@ html[data-header-hidden="1"] { --header-h: 0px !important; }
   z-index: 100;
   display: grid;
   place-items: center;
-  overflow: hidden;
   background: var(--intro-bg);
   color: var(--intro-fg);
   animation: intro-exit calc(var(--intro-dur) * 0.22) cubic-bezier(0.65, 0, 0.35, 1) calc(var(--intro-dur) * 0.78) forwards;
+  container-type: size;
 }
 .intro-preview { position: absolute; z-index: 1; }
 html[data-intro-skip="1"] .intro:not(.intro-preview) { display: none; }
 @keyframes intro-exit { to { opacity: 0; transform: translateY(-14px); visibility: hidden; } }
-.intro-stage { display: grid; place-items: center; width: 100%; padding: 0 6vw; }
-.intro-svg { width: min(82vw, 900px); height: auto; overflow: visible; }
-.intro-preview .intro-svg { width: 82%; }
+.intro-stage { display: grid; place-items: center; width: 100%; padding: 0 6cqw; }
 
-/* Water: a wave rises inside the letters (or the logo) */
-/* SVG units: the letters sit between y≈28 and y≈110, so the wave rises from just below them to just above */
+/* ---- Water (name) ---- */
+.intro-svg { width: min(82cqw, 900px); max-height: 40cqh; height: auto; overflow: visible; }
 .intro-water-rise {
-  transform: translateY(112px);
+  transform: translateY(140px);
   animation: intro-rise calc(var(--intro-dur) * 0.68) cubic-bezier(0.45, 0.05, 0.4, 1) calc(var(--intro-dur) * 0.05) forwards;
 }
 @keyframes intro-rise { to { transform: translateY(8px); } }
@@ -248,69 +248,94 @@ html[data-intro-skip="1"] .intro:not(.intro-preview) { display: none; }
 .intro-wave-back { animation-duration: 2.1s; animation-direction: reverse; }
 @keyframes intro-wave { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
-/* Outline draw, then fill */
-.intro-draw {
-  stroke-dasharray: 900;
-  stroke-dashoffset: 900;
-  fill-opacity: 0;
-  animation:
-    intro-stroke calc(var(--intro-dur) * 0.55) ease-in-out forwards,
-    intro-fill calc(var(--intro-dur) * 0.2) ease-out calc(var(--intro-dur) * 0.5) forwards;
-}
-@keyframes intro-stroke { to { stroke-dashoffset: 0; } }
-@keyframes intro-fill { to { fill-opacity: 1; } }
-
-/* Words: slide up / fade / curtain */
+/* ---- Name, letter by letter ---- */
 .intro-word {
   font-family: var(--font-heading);
   font-weight: 800;
-  font-size: clamp(2.6rem, 10vw, 8rem);
+  font-size: min(12cqw, 26cqh, 8rem);
   line-height: 1;
   letter-spacing: -0.03em;
   text-align: center;
-  overflow: hidden;
+  white-space: nowrap;
   padding-bottom: 0.08em;
 }
-.intro-preview .intro-word { font-size: clamp(2rem, 6vw, 4.5rem); }
-.intro-word > span { display: inline-block; }
-.intro-word-reveal { position: relative; }
-.intro-word-reveal > span { transform: translateY(110%); animation: intro-up calc(var(--intro-dur) * 0.45) cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--intro-dur) * 0.08) forwards; }
-.intro-word-reveal::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: currentColor;
-  transform: scaleX(0); transform-origin: left;
-  animation: intro-line calc(var(--intro-dur) * 0.4) ease calc(var(--intro-dur) * 0.05) forwards;
+.intro-ch { display: inline-block; }
+/* Letters rise: each letter comes up from below with a little blur, one after another. */
+.intro-rise .intro-ch {
+  opacity: 0;
+  transform: translateY(0.6em);
+  filter: blur(6px);
+  animation: intro-ch-rise calc(var(--intro-dur) * 0.34) cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  animation-delay: calc(var(--intro-dur) * (0.04 + 0.3 * var(--i) / max(var(--n), 1)));
 }
-@keyframes intro-up { to { transform: none; } }
-@keyframes intro-line { to { transform: none; } }
-.intro-word-fade > span, .intro-logo-fade, .intro-logo-reveal, .intro-logo-draw {
-  opacity: 0; transform: scale(1.06);
-  animation: intro-fadein calc(var(--intro-dur) * 0.5) ease calc(var(--intro-dur) * 0.05) forwards;
+@keyframes intro-ch-rise { to { opacity: 1; transform: none; filter: none; } }
+/* Letters gather: the word starts wide-spaced and soft, then closes up and sharpens. */
+.intro-spread .intro-word {
+  animation: intro-gather calc(var(--intro-dur) * 0.62) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--intro-dur) * 0.04) both;
 }
-@keyframes intro-fadein { to { opacity: 1; transform: none; } }
-.intro-word-curtain > span, .intro-logo-curtain { opacity: 0; animation: intro-fadein calc(var(--intro-dur) * 0.35) ease forwards; }
+@keyframes intro-gather {
+  from { letter-spacing: 0.5em; opacity: 0; filter: blur(10px); }
+  to { letter-spacing: -0.03em; opacity: 1; filter: none; }
+}
 
-/* Curtain: two panels open instead of a fade */
-.intro-curtain { animation: none; background: transparent; }
-.intro.intro-curtain { background: transparent; }
-.intro-curtain-top, .intro-curtain-bottom { position: absolute; left: 0; right: 0; height: 50%; background: var(--intro-bg); z-index: 0; }
-.intro-curtain-top { top: 0; animation: intro-curtain-up calc(var(--intro-dur) * 0.3) cubic-bezier(0.7, 0, 0.3, 1) calc(var(--intro-dur) * 0.7) forwards; }
-.intro-curtain-bottom { bottom: 0; animation: intro-curtain-down calc(var(--intro-dur) * 0.3) cubic-bezier(0.7, 0, 0.3, 1) calc(var(--intro-dur) * 0.7) forwards; }
-.intro-curtain > .intro-stage { position: relative; z-index: 1; animation: intro-exit calc(var(--intro-dur) * 0.18) ease calc(var(--intro-dur) * 0.66) forwards; }
-@keyframes intro-curtain-up { to { transform: translateY(-100%); } }
-@keyframes intro-curtain-down { to { transform: translateY(100%); } }
-
-/* Logo versions */
-.intro-logo { position: relative; width: min(60vw, 420px); aspect-ratio: 2 / 1; display: grid; place-items: center; }
-.intro-preview .intro-logo { width: 55%; }
-.intro-logo-img, .intro-logo-ghost { max-width: 100%; max-height: 100%; object-fit: contain; }
-.intro-logo-ghost { position: absolute; inset: 0; margin: auto; opacity: 0.15; }
+/* ---- Logo image ---- */
+.intro-logo { position: relative; width: min(56cqw, 420px); height: min(34cqh, 210px); display: grid; place-items: center; }
+.intro-logo-img, .intro-logo-ghost { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.intro-logo-ghost { opacity: 0.15; }
 .intro-logo-mask { position: absolute; inset: 0; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; overflow: hidden; }
 .intro-logo-water { position: absolute; left: 0; right: 0; bottom: 0; height: 0; animation: intro-logo-fill calc(var(--intro-dur) * 0.7) cubic-bezier(0.3, 0.6, 0.3, 1) calc(var(--intro-dur) * 0.06) forwards; }
 @keyframes intro-logo-fill { to { height: 100%; } }
+/* Pop in: from small, with a soft overshoot. */
+.intro-pop .intro-logo-img, .intro-stack .intro-logo-img {
+  opacity: 0;
+  transform: scale(0.6);
+  animation: intro-pop calc(var(--intro-dur) * 0.4) cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--intro-dur) * 0.05) forwards;
+}
+@keyframes intro-pop { to { opacity: 1; transform: none; } }
+/* Wipe in: revealed left to right behind a thin moving edge. */
+.intro-wipe .intro-logo-img {
+  clip-path: inset(0 100% 0 0);
+  animation: intro-wipe calc(var(--intro-dur) * 0.5) cubic-bezier(0.65, 0, 0.35, 1) calc(var(--intro-dur) * 0.06) forwards;
+}
+.intro-wipe .intro-logo::after {
+  content: "";
+  position: absolute;
+  top: 10%;
+  bottom: 10%;
+  left: 0;
+  width: 2px;
+  background: var(--intro-fg);
+  opacity: 0;
+  animation: intro-edge calc(var(--intro-dur) * 0.5) cubic-bezier(0.65, 0, 0.35, 1) calc(var(--intro-dur) * 0.06) forwards;
+}
+@keyframes intro-wipe { to { clip-path: inset(0 0 0 0); } }
+@keyframes intro-edge { 0% { left: 0; opacity: 1; } 90% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+
+/* ---- Logo + name ---- */
+.intro-both { display: flex; align-items: center; justify-content: center; }
+.intro-both-col { flex-direction: column; gap: 3cqh; }
+.intro-both-row { flex-direction: row; gap: 3cqw; }
+.intro-both .intro-logo { width: min(30cqw, 260px); height: min(22cqh, 150px); }
+.intro-both-row .intro-logo { width: min(18cqw, 160px); }
+.intro-both .intro-word { font-size: min(8cqw, 16cqh, 5rem); }
+.intro-both .intro-svg { width: min(56cqw, 560px); max-height: 22cqh; }
+/* Logo, then name: the logo pops (above), then the letters rise a moment later. */
+.intro-stack .intro-ch {
+  opacity: 0;
+  transform: translateY(0.6em);
+  filter: blur(6px);
+  animation: intro-ch-rise calc(var(--intro-dur) * 0.3) cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  animation-delay: calc(var(--intro-dur) * (0.3 + 0.24 * var(--i) / max(var(--n), 1)));
+}
+/* Side by side: the logo slides from the centre to its place, the name wipes in beside it. */
+.intro-side .intro-logo-img { opacity: 0; transform: translateX(60%) scale(0.85); animation: intro-side-logo calc(var(--intro-dur) * 0.45) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--intro-dur) * 0.04) forwards; }
+@keyframes intro-side-logo { 40% { opacity: 1; } to { opacity: 1; transform: none; } }
+.intro-side .intro-both-name { clip-path: inset(0 100% 0 0); animation: intro-wipe calc(var(--intro-dur) * 0.4) cubic-bezier(0.65, 0, 0.35, 1) calc(var(--intro-dur) * 0.3) forwards; }
 
 @media (prefers-reduced-motion: reduce) {
   .intro { animation: intro-exit 0.3s ease 0.3s forwards; }
-  .intro *, .intro *::after { animation: none !important; transform: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important; fill-opacity: 1 !important; }
+  .intro *, .intro *::after { animation: none !important; transform: none !important; opacity: 1 !important; filter: none !important; clip-path: none !important; }
   .intro-logo-water { height: 100%; }
-  .intro-curtain-top, .intro-curtain-bottom { display: none; }
+  .intro-water-rise { transform: translateY(8px) !important; }
+  .intro-wipe .intro-logo::after { display: none; }
 }

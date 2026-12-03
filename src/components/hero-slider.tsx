@@ -2,7 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+
+const noSubscribe = () => () => {};
 import type { HeroSlide } from "@/config/site";
 
 /**
@@ -10,12 +12,50 @@ import type { HeroSlide } from "@/config/site";
  * Slides cross-fade (CSS .slide in globals.css); auto-advance pauses on hover,
  * on keyboard focus, with the pause button, and never starts for people who
  * prefer reduced motion (WCAG 2.2.2).
+ *
+ * A slide can also have a looping video (muted). Only the slide on screen
+ * loads and plays its video; the photo shows first and stays for people who
+ * prefer reduced motion or have data saver on. The pause button stops it too.
  */
+function HeroVideo({ src, playing, focus, focusPhone }: { src: string; playing: boolean; focus: string; focusPhone: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    if (playing) v.play().catch(() => {});
+    else v.pause();
+  }, [playing]);
+  return (
+    <video
+      ref={ref}
+      src={src}
+      muted
+      loop
+      playsInline
+      autoPlay={playing}
+      preload="auto"
+      aria-hidden
+      tabIndex={-1}
+      onPlaying={() => setReady(true)}
+      style={{ ["--fd" as string]: focus, ["--fp" as string]: focusPhone }}
+      className={`absolute inset-0 h-full w-full object-cover [object-position:var(--fp)] sm:[object-position:var(--fd)] transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`}
+    />
+  );
+}
+
 export function HeroSlider({ slides, autoplay = true, intervalSeconds = 6 }: { slides: HeroSlide[]; autoplay?: boolean; intervalSeconds?: number }) {
   const [i, setI] = useState(0);
   const [hover, setHover] = useState(false);
   const [paused, setPaused] = useState(false);
   const [still, setStill] = useState(true);
+  // Phones on data saver get the photo, not the video.
+  // (Server render and first paint assume data saver, so the photo always comes first.)
+  const saveData = useSyncExternalStore(
+    noSubscribe,
+    () => Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData),
+    () => true,
+  );
   // Only the first slide's photo loads with the page; the rest follow a
   // moment later in the background, so they never compete with the first paint.
   const [warm, setWarm] = useState(false);
@@ -51,12 +91,14 @@ export function HeroSlider({ slides, autoplay = true, intervalSeconds = 6 }: { s
   if (n === 0) return null;
   const cur = slides[Math.min(i, n - 1)];
   const dark = cur.textColor === "dark";
+  const motion = !still && !saveData;
+  const anyVideo = motion && slides.some((sl) => sl.video);
 
   return (
     <section
       aria-roledescription="carousel"
       aria-label="Featured"
-      className="relative h-[calc(100svh-var(--header-h,64px)-36px)] max-h-[860px] min-h-[480px] overflow-hidden bg-panel"
+      className="relative h-[clamp(360px,52svh,600px)] overflow-hidden bg-panel"
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       onFocusCapture={() => setHover(true)}
@@ -76,8 +118,26 @@ export function HeroSlider({ slides, autoplay = true, intervalSeconds = 6 }: { s
           >
             {k !== i && !warm ? null : sl.imagePhone ? (
               <>
-                <Image src={sl.imagePhone} alt={sl.alt} fill priority={k === 0} sizes="100vw" quality={62} className="object-cover sm:hidden" style={{ objectPosition: sl.focusPhone }} />
-                <Image src={sl.image} alt={sl.alt} fill priority={k === 0} sizes="100vw" quality={62} className="hidden object-cover sm:block" style={{ objectPosition: sl.focus }} />
+                <Image
+                  src={sl.imagePhone}
+                  alt={sl.alt}
+                  fill
+                  priority={k === 0}
+                  sizes="100vw"
+                  quality={62}
+                  className="object-cover sm:hidden"
+                  style={{ objectPosition: sl.focusPhone }}
+                />
+                <Image
+                  src={sl.image}
+                  alt={sl.alt}
+                  fill
+                  priority={k === 0}
+                  sizes="100vw"
+                  quality={62}
+                  className="hidden object-cover sm:block"
+                  style={{ objectPosition: sl.focus }}
+                />
               </>
             ) : (
               <Image
@@ -91,20 +151,25 @@ export function HeroSlider({ slides, autoplay = true, intervalSeconds = 6 }: { s
                 style={{ ["--fd" as string]: sl.focus, ["--fp" as string]: sl.focusPhone }}
               />
             )}
+            {k === i && motion && sl.video ? <HeroVideo key={sl.video} src={sl.video} playing={!paused} focus={sl.focus} focusPhone={sl.focusPhone} /> : null}
             {sl.title || sl.subtitle || sl.ctaLabel ? (
               <div
-                className={`absolute inset-x-0 bottom-0 px-5 pb-20 pt-32 sm:px-10 sm:pb-20 ${
-                  light ? "bg-[linear-gradient(to_top,rgb(0_0_0/0.5),rgb(0_0_0/0.2)_55%,rgb(0_0_0/0))] text-white" : "bg-[linear-gradient(to_top,rgb(255_255_255/0.6),rgb(255_255_255/0))] text-ink"
+                className={`absolute inset-x-0 bottom-0 px-5 pb-16 pt-20 sm:px-10 sm:pb-14 ${
+                  light
+                    ? "bg-[linear-gradient(to_top,rgb(0_0_0/0.5),rgb(0_0_0/0.2)_55%,rgb(0_0_0/0))] text-white"
+                    : "bg-[linear-gradient(to_top,rgb(255_255_255/0.6),rgb(255_255_255/0))] text-ink"
                 }`}
               >
                 <div className="slide-copy mx-auto max-w-[1440px]">
-                  {sl.title ? <h2 className="font-display text-[clamp(2.4rem,6vw,5.5rem)] font-semibold leading-[0.95] tracking-[-0.03em]">{sl.title}</h2> : null}
+                  {sl.title ? (
+                    <h2 className="font-display text-[clamp(2.1rem,4.6vw,4.25rem)] font-semibold leading-[0.95] tracking-[-0.03em]">{sl.title}</h2>
+                  ) : null}
                   {sl.subtitle ? <p className="mt-3 text-[15px] sm:text-base">{sl.subtitle}</p> : null}
                   {sl.ctaLabel && sl.ctaHref ? (
                     <Link
                       href={sl.ctaHref}
                       tabIndex={k === i ? 0 : -1}
-                      className={`r-ui mt-6 inline-flex h-12 items-center px-7 text-[13px] font-semibold uppercase tracking-[0.12em] transition-colors ${
+                      className={`r-ui mt-5 inline-flex h-12 items-center px-7 text-[13px] font-semibold uppercase tracking-[0.12em] transition-colors ${
                         light ? "bg-white text-ink hover:bg-ink hover:text-white" : "bg-ink text-white hover:bg-white hover:text-ink"
                       }`}
                     >
@@ -118,27 +183,63 @@ export function HeroSlider({ slides, autoplay = true, intervalSeconds = 6 }: { s
         );
       })}
 
-      {n > 1 ? (
+      {n > 1 || anyVideo ? (
         <div className={`absolute bottom-4 right-3 z-10 flex items-center gap-1 sm:bottom-5 sm:right-10 sm:gap-2 ${dark ? "text-ink" : "on-dark text-white"}`}>
-          <button type="button" onClick={() => go(i - 1)} className="grid h-10 w-10 place-items-center transition-transform duration-200 hover:scale-110" aria-label="Previous slide">
-            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden><path d="M15 6l-6 6 6 6" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" /></svg>
-          </button>
-          <div className="flex items-center gap-2">
-            {slides.map((sl, k) => (
-              <button key={sl.id} type="button" onClick={() => go(k)} aria-label={`Go to slide ${k + 1}`} aria-current={k === i} className="grid h-6 w-6 place-items-center">
-                <span className={`block h-[2px] bg-current transition-[width,opacity,transform] duration-500 ${k === i ? "w-6 scale-y-150" : "w-3 opacity-40"}`} />
+          {n > 1 ? (
+            <>
+              <button
+                type="button"
+                onClick={() => go(i - 1)}
+                className="grid h-10 w-10 place-items-center transition-transform duration-200 hover:scale-110"
+                aria-label="Previous slide"
+              >
+                <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
+                  <path d="M15 6l-6 6 6 6" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+                </svg>
               </button>
-            ))}
-          </div>
-          <button type="button" onClick={() => go(i + 1)} className="grid h-10 w-10 place-items-center transition-transform duration-200 hover:scale-110" aria-label="Next slide">
-            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden><path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" /></svg>
-          </button>
-          {auto ? (
-            <button type="button" onClick={() => setPaused((p) => !p)} className="grid h-10 w-10 place-items-center transition-transform duration-200 hover:scale-110" aria-label={paused ? "Play slideshow" : "Pause slideshow"}>
+              <div className="flex items-center gap-2">
+                {slides.map((sl, k) => (
+                  <button
+                    key={sl.id}
+                    type="button"
+                    onClick={() => go(k)}
+                    aria-label={`Go to slide ${k + 1}`}
+                    aria-current={k === i}
+                    className="grid h-6 w-6 place-items-center"
+                  >
+                    <span
+                      className={`block h-[2px] bg-current transition-[width,opacity,transform] duration-500 ${k === i ? "w-6 scale-y-150" : "w-3 opacity-40"}`}
+                    />
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => go(i + 1)}
+                className="grid h-10 w-10 place-items-center transition-transform duration-200 hover:scale-110"
+                aria-label="Next slide"
+              >
+                <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
+                  <path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+                </svg>
+              </button>
+            </>
+          ) : null}
+          {auto || anyVideo ? (
+            <button
+              type="button"
+              onClick={() => setPaused((p) => !p)}
+              className="grid h-10 w-10 place-items-center transition-transform duration-200 hover:scale-110"
+              aria-label={paused ? "Play" : "Pause"}
+            >
               {paused ? (
-                <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden><path d="M8 5l11 7-11 7z" fill="currentColor" /></svg>
+                <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden>
+                  <path d="M8 5l11 7-11 7z" fill="currentColor" />
+                </svg>
               ) : (
-                <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden><path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor" /></svg>
+                <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden>
+                  <path d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor" />
+                </svg>
               )}
             </button>
           ) : null}

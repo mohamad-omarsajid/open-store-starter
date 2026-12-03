@@ -6,7 +6,9 @@ export const HEX = /^#[0-9a-fA-F]{6}$/;
 /** Links may be a site path (/shop), https://… or mailto:… only. */
 export const isSafeLink = (v: string) => /^\/(?!\/)\S*$/.test(v) || /^https:\/\/[^\s/]+\S*$/.test(v) || /^mailto:[^\s@]+@[^\s@]+$/.test(v);
 /** Images: https:// links or files uploaded here (/uploads/…). */
-const isImage = (v: string | null) => v === null || /^https:\/\/\S+$/.test(v) || /^\/uploads\/\S+$/.test(v);
+const isImage = (v: string | null) => v === null || /^https:\/\/\S+$/.test(v) || /^\/(uploads|demo)\/\S+$/.test(v);
+/** Hero videos: https:// links or the store's own files, .mp4 or .webm. */
+const isVideo = (v: string) => v === "" || ((/^https:\/\/[^\s"'()<>;]+$/.test(v) || /^\/(uploads|demo)\/[A-Za-z0-9._/-]+\.(mp4|webm)$/.test(v)) && !v.includes(".."));
 
 /** Same limits the server enforces. */
 export const LIMITS = { slides: 8, sections: 20, messages: 10, columns: 6, links: 12 } as const;
@@ -27,7 +29,7 @@ export function validateSite(c: SiteConfig): SiteProblem[] {
   if (!HEX.test(c.intro.background)) p("intro", "intro.background", "The background must be a colour like #ffffff.");
   if (!HEX.test(c.intro.color)) p("intro", "intro.color", "The colour must be a colour like #111111.");
   if (!isImage(c.intro.logoUrl)) p("intro", "intro.logoUrl", "The logo must be an https:// image link or an uploaded file.");
-  if (c.intro.enabled && c.intro.content === "logo" && !c.intro.logoUrl && !c.brand.logoUrl)
+  if (c.intro.enabled && (c.intro.content === "logo" || c.intro.content === "both") && !c.intro.logoUrl && !c.brand.logoUrl)
     p("intro", "intro.logoUrl", "Choose a logo for the animation, or add one in Brand, or show the name as text.");
   if (c.intro.durationSeconds < 1.2 || c.intro.durationSeconds > 5) p("intro", "intro.durationSeconds", "The length must be between 1.2 and 5 seconds.");
 
@@ -50,6 +52,7 @@ export function validateSite(c: SiteConfig): SiteProblem[] {
   if (heroOn && !c.hero.slides.length) p("home", "hero.slides", "The hero is switched on but has no slides. Add one, or switch the hero off.");
   c.hero.slides.forEach((s, i) => {
     if (!s.image || !isImage(s.image)) p("home", `hero.${i}.image`, `Slide ${i + 1} needs an image.`);
+    if (!isVideo(s.video ?? "")) p("home", `hero.${i}.video`, `Slide ${i + 1}: the video must be an https:// link to an .mp4 or .webm file.`);
     if (s.imagePhone && !isImage(s.imagePhone)) p("home", `hero.${i}.imagePhone`, `Slide ${i + 1}: the phone image must be an https:// link.`);
     if (!s.alt.trim()) p("home", `hero.${i}.alt`, `Slide ${i + 1} needs alt text (what the photo shows).`);
     if (s.ctaLabel.trim() && !isSafeLink(s.ctaHref.trim())) p("home", `hero.${i}.ctaHref`, `Slide ${i + 1}: the button link isn't allowed. ${linkHint}.`);

@@ -3,7 +3,8 @@ import type { DB } from "@/db/types";
 import * as s from "@/db/schema";
 import { AppError, conflict, notFound } from "../errors";
 import { addEvent, nextStatuses, statusLabels } from "../orders/service";
-import { getPlugin } from "../payments/plugins";
+import { getPlugin, isOfflineProvider } from "../payments/plugins";
+import { isManualId, manualLabelFromId } from "../payments/manual";
 import { paymentContext } from "../payments/config";
 import { paymentOrder } from "../checkout/service";
 import { esc, formatMoney } from "../email/templates";
@@ -78,7 +79,7 @@ export async function getOrderDetail(db: DB, id: string) {
     statusLabel: statusLabels[order.status],
     allowedNext: nextStatuses[order.status],
     canRefund: (order.paymentStatus === "paid" || order.paymentStatus === "partially_refunded") && order.refunded < order.total,
-    canMarkPaid: order.paymentProvider === "cod" && order.paymentStatus !== "paid" && order.status !== "cancelled",
+    canMarkPaid: isOfflineProvider(order.paymentProvider) && order.paymentStatus !== "paid" && order.status !== "cancelled",
     items,
     events,
     refunds,
@@ -232,7 +233,7 @@ export async function invoiceHtml(db: DB, id: string) {
     `<div class="row"><div><h1>${esc(store.name)}</h1><div class="muted">${esc(store.address).replace(/\n/g, "<br>")}<br>${esc(store.supportEmail)}</div></div>
 <div><h1>Invoice</h1><div>${esc(o.number)}<br>${esc(o.createdAt.toISOString().slice(0, 10))}</div></div></div>
 <div class="row" style="margin-top:20px"><div><strong>Bill to</strong><br>${addressHtml(o.shippingAddress)}<br>${esc(o.email)}</div>
-<div><strong>Payment</strong><br>${esc(o.paymentProvider)} · ${esc(o.paymentStatus)}</div></div>
+<div><strong>Payment</strong><br>${esc(isManualId(o.paymentProvider) ? manualLabelFromId(o.paymentProvider) : (getPlugin(o.paymentProvider)?.name ?? o.paymentProvider))} · ${esc(o.paymentStatus)}</div></div>
 <table><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Price</th><th class="n">Total</th></tr></thead><tbody>${rows}</tbody></table>
 <table><tbody><tr><td>Subtotal</td><td class="n">${m(o.subtotal)}</td></tr>
 ${o.discount ? `<tr><td>Discount${o.couponCode ? ` (${esc(o.couponCode)})` : ""}</td><td class="n">-${m(o.discount)}</td></tr>` : ""}

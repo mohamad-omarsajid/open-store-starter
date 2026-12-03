@@ -16,9 +16,10 @@ const SMALL = [256, 420, 640, 828];
 const LARGE = [...SMALL, 1280, 1600];
 // Photos shown full width (hero slides, banners, department tiles) also get large sizes.
 const BIG = new Set([
-  "1700150607117-ebff107cbe2b",
-  "1645819134235-3a84d184644f",
-  "1603189343302-e603f7add05a",
+  "1760337741510-1a4661e036fa",
+  "1698308022672-7aba47bf84f9",
+  "1764593008677-f909daa03c94",
+  "1633655442432-620aa55d7ac1",
   "1516257984-b1b4d707412e",
   "1587155471946-9e8d4d1132fa",
   "1604303768345-038b79a8c47a",

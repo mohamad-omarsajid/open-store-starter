@@ -56,8 +56,8 @@ export const settingSchemas = {
       .default(60),
   }),
   security: z.object({
-    /** Admin authenticator-app check. On by default; turning it off needs a 2FA check. */
-    adminTotpRequired: z.boolean().default(true),
+    /** Admin authenticator-app check. Optional extra (off by default); the admin password is the main lock. */
+    adminTotpRequired: z.boolean().default(false),
     /** Minutes a 2FA check counts as "fresh" for sensitive actions. */
     stepUpFreshMinutes: z.number().int().min(1).max(60).default(10),
   }),

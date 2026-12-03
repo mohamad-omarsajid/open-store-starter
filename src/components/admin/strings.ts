@@ -86,7 +86,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
         icon: "gear",
         children: [
           { href: "/admin/settings", label: "General", exact: true },
-          { href: "/admin/settings/security", label: "Security & 2FA" },
+          { href: "/admin/settings/security", label: "Password & security" },
           { href: "/admin/settings/emails", label: "Email templates" },
           { href: "/admin/settings/maintenance", label: "Maintenance" },
           { href: "/admin/settings/database", label: "Database" },

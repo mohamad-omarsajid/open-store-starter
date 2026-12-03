@@ -36,6 +36,13 @@
       "when": 1796064857415,
       "tag": "0004_featured_pages_seo",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796338504273,
+      "tag": "0005_admin_password",
+      "breakpoints": true
     }
   ]
 }

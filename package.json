@@ -17,7 +17,8 @@
     "backup": "tsx scripts/backup.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "db:dev": "tsx scripts/dev-db.ts --setup"
+    "db:dev": "tsx scripts/dev-db.ts --setup",
+    "admin:reset-password": "tsx --conditions=react-server scripts/reset-admin-password.ts"
   },
   "dependencies": {
     "better-auth": "^1.7.29",

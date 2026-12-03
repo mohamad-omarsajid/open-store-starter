@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { statusLabels, type OrderStatus } from "@/server/orders/service";
 import { allowed, requireAdmin } from "@/components/admin/guard";
 import { adminNow, loadNeedsActionCount, loadOrders } from "@/components/admin/data";
-import { Icon, PageHeader, PaymentBadge, Skeleton, StatusBadge, btn, input, paymentLabels, providerLabels } from "@/components/admin/ui";
+import { Icon, PageHeader, PaymentBadge, Skeleton, StatusBadge, btn, input, paymentLabels, providerLabel, providerLabels } from "@/components/admin/ui";
 import { ago, fmt, itemsLabel, money } from "@/components/admin/format";
 
 /** Admin pages are signed-in only: skip Next's instant-navigation check (see app/admin/layout.tsx). */
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Orders" };
 
 const statuses: OrderStatus[] = ["placed", "confirmed", "packed", "shipped", "delivered", "cancelled", "refunded"];
 const payments = ["failed", "unpaid", "paid", "refunded"] as const;
-const providers = ["stripe", "paypal", "cod"] as const;
+const providers = ["stripe", "paypal", "jazzcash", "cod"] as const;
 const NEEDS_ACTION: OrderStatus[] = ["placed", "confirmed", "packed"];
 
 /** status = one or more statuses (comma list in the URL), as the backend list accepts. */
@@ -170,7 +170,7 @@ async function Orders({ searchParams }: { searchParams: PageProps<"/admin/orders
                     </td>
                     <td className="px-3 py-3">
                       <PaymentBadge status={o.paymentStatus} />
-                      <span className="block text-sm text-ink/55">{providerLabels[o.paymentProvider]}</span>
+                      <span className="block text-sm text-ink/55">{providerLabel(o.paymentProvider)}</span>
                     </td>
                     <td className="px-5 py-3 text-right font-semibold tabular-nums">{money(o.total)}</td>
                   </tr>

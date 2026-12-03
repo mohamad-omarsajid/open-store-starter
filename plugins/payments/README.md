@@ -28,4 +28,10 @@ Rules the core enforces for you:
 4. Turn it on and enter keys in /admin > Payments.
 5. Add a test like `src/server/__tests__/checkout.test.ts` ("only a signed webhook marks the order paid").
 
-Built in: [`stripe/`](stripe) (Stripe Checkout), [`paypal/`](paypal) (PayPal Orders v2), [`cod/`](cod) (cash on delivery).
+Built in: [`stripe/`](stripe) (Stripe Checkout), [`paypal/`](paypal) (PayPal Orders v2), [`jazzcash/`](jazzcash) (JazzCash page redirection, PKR), [`cod/`](cod) (cash on delivery).
+
+Owner-defined offline methods (bank transfer, EasyPaisa / wallet transfer...) need no plugin: they are added in
+/admin > Payments > "Other ways to pay" and stored as `payment_providers` rows with ids `manual:<slug>`
+(see `src/server/payments/manual.ts`). Orders using them stay Unpaid until the admin marks them paid.
+
+Optional `setupHelp: { label, url, steps }` on a plugin adds a "Where do I get these keys?" note to its admin card.

@@ -7,7 +7,7 @@ import { loadSite } from "@/components/site-data";
 import { getStoreContact } from "@/server/site";
 import { allowed, requireAdmin } from "@/components/admin/guard";
 import { loadOrder, type OrderDetail as Detail } from "@/components/admin/data";
-import { PageHeader, Panel, PaymentBadge, Skeleton, StatusBadge, paymentLabels, providerLabels } from "@/components/admin/ui";
+import { PageHeader, Panel, PaymentBadge, Skeleton, StatusBadge, paymentLabels, providerLabel } from "@/components/admin/ui";
 import { CashReceived, OrderStatusActions, PrintButtons, RefundForm, TrackingForm } from "@/components/admin/order-actions";
 import { fmt, money } from "@/components/admin/format";
 
@@ -60,7 +60,7 @@ async function OrderDetail({ params }: { params: PageProps<"/admin/orders/[numbe
         <div className="mb-6 flex flex-wrap items-center gap-2">
           <StatusBadge status={o.status} label={statusLabels[o.status]} />
           <PaymentBadge status={o.paymentStatus} />
-          <span className="text-sm text-ink/65">{providerLabels[o.paymentProvider]}</span>
+          <span className="text-sm text-ink/65">{providerLabel(o.paymentProvider)}</span>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
@@ -169,7 +169,7 @@ async function OrderDetail({ params }: { params: PageProps<"/admin/orders/[numbe
 
             <Panel title="Payment" id="payment">
               <p className="text-[15px]">
-                {providerLabels[o.paymentProvider]} · <PaymentBadge status={o.paymentStatus} />
+                {providerLabel(o.paymentProvider)} · <PaymentBadge status={o.paymentStatus} />
               </p>
               <div className="mt-4 space-y-5">
                 {cashDue ? <CashReceived number={o.number} total={o.total} /> : null}
@@ -197,7 +197,7 @@ async function OrderDetail({ params }: { params: PageProps<"/admin/orders/[numbe
 }
 
 function actorLabel(actor: string) {
-  if (actor.startsWith("webhook:")) return `${providerLabels[actor.slice(8)] ?? actor.slice(8)} (automatic)`;
+  if (actor.startsWith("webhook:")) return `${providerLabel(actor.slice(8))} (automatic)`;
   return { admin: "you", customer: "the customer", system: "the store (automatic)" }[actor] ?? actor;
 }
 
@@ -263,7 +263,7 @@ function PrintDoc({ o, kind, brand, email }: { o: Detail; kind: "invoice" | "sli
               {o.courier} {o.trackingNumber}
             </p>
           ) : null}
-          {kind === "invoice" ? <p className="mt-2">Paid by: {providerLabels[o.paymentProvider]}</p> : null}
+          {kind === "invoice" ? <p className="mt-2">Paid by: {providerLabel(o.paymentProvider)}</p> : null}
         </div>
       </div>
       <table className="mt-6 w-full border-collapse text-left">

@@ -88,9 +88,11 @@ const CAPS = "text-[12px] font-semibold uppercase tracking-[0.1em]";
 function QuickAdd({ p }: { p: ProductCardData }) {
   const { addToCart, showToast } = useStore();
   const opts = p.options ?? [];
+  // "Size", "Colour", "Volume"... A product without a named option just says "Choose".
+  const named = p.optionName && p.optionName !== "Option" ? p.optionName : "";
   const add = (o: { id: string; label: string }) => {
     addToCart({ productId: p.id, variantId: o.id, qty: 1 });
-    showToast({ title: "Added to bag", body: opts.length > 1 ? `${p.name}, ${o.label}` : p.name, href: "/cart", action: "View bag" });
+    showToast({ title: "Added to bag", body: opts.length > 1 ? `${p.name}, ${named ? named.toLowerCase() + " " : ""}${o.label}` : p.name, href: "/cart", action: "View bag" });
   };
 
   if (!opts.length || opts.length > 12) {
@@ -108,8 +110,8 @@ function QuickAdd({ p }: { p: ProductCardData }) {
     );
   }
   return (
-    <div role="group" aria-label={`Add ${p.name} to bag, choose a size`} className={`${BAR} px-2 pb-2 pt-1.5`}>
-      <p className={`text-center text-[11px] text-ink/60 ${CAPS}`} aria-hidden>Quick add</p>
+    <div role="group" aria-label={`Add ${p.name} to bag, choose ${named ? "a " + named.toLowerCase() : "an option"}`} className={`${BAR} px-2 pb-2 pt-1.5`}>
+      <p className={`text-center text-[11px] text-ink/60 ${CAPS}`} aria-hidden>{named ? `Choose ${named.toLowerCase()}` : "Quick add"}</p>
       <ul className="mt-1 flex flex-wrap justify-center gap-1">
         {opts.map((o) => (
           <li key={o.id}>
@@ -117,8 +119,8 @@ function QuickAdd({ p }: { p: ProductCardData }) {
               type="button"
               disabled={!o.inStock}
               onClick={() => add(o)}
-              aria-label={o.inStock ? `Size ${o.label}` : `Size ${o.label}, sold out`}
-              className="h-8 min-w-8 px-1.5 text-[12px] font-semibold transition-colors hover:bg-ink hover:text-white disabled:cursor-not-allowed disabled:text-ink/35 disabled:line-through disabled:hover:bg-transparent"
+              aria-label={`${named ? named + " " : ""}${o.label}${o.inStock ? "" : ", sold out"}`}
+              className="h-8 min-w-8 max-w-[11rem] truncate px-1.5 text-[12px] font-semibold transition-colors hover:bg-ink hover:text-white disabled:cursor-not-allowed disabled:text-ink/35 disabled:line-through disabled:hover:bg-transparent"
             >
               {o.label}
             </button>

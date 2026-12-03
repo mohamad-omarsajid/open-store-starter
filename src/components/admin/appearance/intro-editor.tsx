@@ -1,32 +1,35 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { introStyles, type SiteConfig } from "@/config/site";
+import { useCallback, useEffect, useState } from "react";
+import { resolveIntro, stylesFor, type SiteConfig } from "@/config/site";
 import { Intro } from "@/components/intro";
-import { Field, Toggle } from "../form-kit";
+import { Field } from "../form-kit";
 import { ImageField } from "../image-field";
 import { Panel, btn, input } from "../ui";
 import { ColorInput } from "./fields";
 import { PageProblems, ResetPart, useSite } from "./provider";
 import { contrast } from "./validate";
 
-/** Tiny looping sketches of each style for the picker cards (the real one plays below). */
-const miniCss = `
-.mi { position: relative; display: grid; place-items: center; height: 72px; overflow: hidden; border-radius: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: 15px; }
-.mi-water span { background: linear-gradient(to top, var(--mi-fg) 50%, transparent 50%) 0 0 / 100% 200% no-repeat; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 1px var(--mi-fg); animation: mi-water 2.4s ease-in-out infinite; }
-@keyframes mi-water { 0% { background-position: 0 0; } 60%,100% { background-position: 0 100%; } }
-.mi-draw span { color: transparent; -webkit-text-stroke: 1px var(--mi-fg); animation: mi-draw 2.4s ease-in-out infinite; }
-@keyframes mi-draw { 0%,40% { color: transparent; } 70%,100% { color: var(--mi-fg); } }
-.mi-reveal span { display: inline-block; animation: mi-reveal 2.4s cubic-bezier(.2,.8,.2,1) infinite; }
-.mi-reveal::after { content: ""; position: absolute; left: 25%; right: 25%; top: calc(50% + 12px); height: 1px; background: var(--mi-fg); opacity: .4; }
-@keyframes mi-reveal { 0% { transform: translateY(120%); } 35%,100% { transform: none; } }
-.mi-fade span { animation: mi-fade 2.4s ease-out infinite; }
-@keyframes mi-fade { 0% { opacity: 0; transform: scale(.85); } 50%,100% { opacity: 1; transform: none; } }
-.mi-curtain::before, .mi-curtain::after { content: ""; position: absolute; top: 0; bottom: 0; width: 50%; background: var(--mi-fg); animation: mi-curtain 2.4s ease-in-out infinite; }
-.mi-curtain::before { left: 0; transform-origin: left; }
-.mi-curtain::after { right: 0; transform-origin: right; }
-@keyframes mi-curtain { 0%,45% { transform: scaleX(0); } 70% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
-`;
+type Brand = Pick<SiteConfig["brand"], "name" | "logoUrl" | "logoMode">;
+
+/** The real animation, replayed in a loop: the style cards use the same component shoppers see. */
+function LoopingIntro({ config, brand }: { config: SiteConfig["intro"]; brand: Brand }) {
+  const [k, setK] = useState(0);
+  const dur = Math.min(5, Math.max(1.2, config.durationSeconds || 2.6));
+  useEffect(() => {
+    const t = setInterval(() => setK((n) => n + 1), (dur + 0.8) * 1000);
+    return () => clearInterval(t);
+  }, [dur]);
+  return <Intro key={k} config={config} brand={brand} preview />;
+}
+
+const showOptions = [
+  ["auto", "Same as my logo"],
+  ["text", "The name as text"],
+  ["logo", "The logo image"],
+  ["both", "Logo + name"],
+] as const;
+const showLabel = { text: "the name as text", logo: "the logo image", both: "the logo with the name" } as const;
 
 export function IntroEditor() {
   const { draft, update, errorFor } = useSite();
@@ -37,17 +40,18 @@ export function IntroEditor() {
   // Stable callback: the animation restarts if onDone changes identity.
   const done = useCallback(() => setPlaying(false), []);
   const ratio = contrast(it.color, it.background);
-  const shown = (it.text || draft.brand.name).slice(0, 14);
+  const { shows } = resolveIntro(it, draft.brand);
+  const styles = stylesFor(shows);
+  const wantsLogo = it.content === "logo" || it.content === "both" || (it.content === "auto" && draft.brand.logoMode !== "text");
 
   return (
     <div className="space-y-6">
-      <style>{miniCss}</style>
       <PageProblems page="intro" />
 
       <Panel title="Play preview" action={<ResetPart part="intro" label="Opening animation" />}>
         <div className="relative h-72 overflow-hidden rounded-2xl border border-line sm:h-96" style={{ background: it.background }}>
           {playing ? (
-            <Intro key={run} config={it} brandName={draft.brand.name} brandLogo={draft.brand.logoUrl} preview onDone={done} />
+            <Intro key={run} config={it} brand={draft.brand} preview onDone={done} />
           ) : (
             <div className="grid h-full place-items-center p-6 text-center" style={{ color: it.color }}>
               <p className="text-sm font-semibold opacity-70">{it.enabled ? "Press Play to see the animation with your draft settings." : "The animation is off, but you can still preview it."}</p>
@@ -69,45 +73,11 @@ export function IntroEditor() {
         </div>
       </Panel>
 
-      <Panel title="Opening animation">
-        <Toggle
-          checked={it.enabled}
-          onChange={(v) => set({ enabled: v })}
-          label="Show an opening animation"
-          hint="Plays when someone opens the shop (a reload or arriving from a link), not when moving between pages. Skipped for people who prefer reduced motion."
-        />
-        <fieldset className="mt-5">
-          <legend className="mb-2 text-sm font-semibold">Style</legend>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {introStyles.map((s) => (
-              <label key={s.id} className={`cursor-pointer rounded-2xl border-2 p-3 ${it.style === s.id ? "border-ink" : "border-line hover:border-ink/40"}`}>
-                <input type="radio" name="intro-style" checked={it.style === s.id} onChange={() => set({ style: s.id })} className="sr-only" />
-                <span aria-hidden className={`mi mi-${s.id}`} style={{ background: it.background, color: it.color, ["--mi-fg" as string]: it.color }}>
-                  <span>{shown}</span>
-                </span>
-                <span className="mt-2 flex items-center gap-2 font-semibold">
-                  <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${it.style === s.id ? "border-ink" : "border-line"}`}>
-                    {it.style === s.id ? <span className="h-2.5 w-2.5 rounded-full bg-ink" /> : null}
-                  </span>
-                  {s.label}
-                </span>
-                <span className="mt-0.5 block text-sm text-ink/60">{s.note}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      </Panel>
-
       <Panel title="What it shows">
         <fieldset>
           <legend className="mb-2 text-sm font-semibold">Show</legend>
-          <div className="flex flex-wrap gap-5 text-[15px]">
-            {(
-              [
-                ["text", "The name as text"],
-                ["logo", "A logo image"],
-              ] as const
-            ).map(([v, l]) => (
+          <div className="flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
+            {showOptions.map(([v, l]) => (
               <label key={v} className="flex items-center gap-2">
                 <input type="radio" name="intro-content" checked={it.content === v} onChange={() => set({ content: v })} className="h-5 w-5 accent-ink" />
                 {l}
@@ -115,12 +85,18 @@ export function IntroEditor() {
             ))}
           </div>
         </fieldset>
-        <div className="mt-4">
-          {it.content === "text" ? (
+        <p className="mt-2 text-sm text-ink/60">
+          Now showing {showLabel[shows]}.
+          {it.content === "auto" ? " Follows the logo choice in Brand." : ""}
+          {wantsLogo && shows === "text" ? " There is no logo image yet, so the name is shown instead." : ""}
+        </p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          {shows !== "logo" ? (
             <Field label="Text" hint="Leave empty to use the store name. Short words work best (up to 40 characters).">
               {(a) => <input {...a} value={it.text} maxLength={40} placeholder={draft.brand.name} onChange={(e) => set({ text: e.target.value })} className={input} />}
             </Field>
-          ) : (
+          ) : null}
+          {wantsLogo ? (
             <ImageField
               label="Logo for the animation"
               value={it.logoUrl}
@@ -129,7 +105,30 @@ export function IntroEditor() {
               previewClass="h-28"
               hint={draft.brand.logoUrl ? "Leave empty to use the logo from Brand." : "No logo is set in Brand, so add one here (or show the name as text)."}
             />
-          )}
+          ) : null}
+        </div>
+      </Panel>
+
+      <Panel title="Animation">
+        <p className="mb-3 text-sm text-ink/60">Each card plays the real animation for {showLabel[shows]}, with your colours and length.</p>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" role="radiogroup" aria-label="Animation">
+          {styles.map((s) => {
+            const on = it.enabled && it.style === s.id;
+            return (
+              <label key={s.id} className={`cursor-pointer rounded-2xl border-2 p-3 ${on ? "border-ink" : "border-line hover:border-ink/40"}`}>
+                <input type="radio" name="intro-style" checked={on} onChange={() => set({ enabled: true, style: s.id })} className="sr-only" />
+                <span aria-hidden className="relative block h-40 overflow-hidden rounded-xl" style={{ background: it.background }}>
+                  <LoopingIntro config={{ ...it, enabled: true, style: s.id }} brand={draft.brand} />
+                </span>
+                <Choice on={on} label={s.label} note={s.note} />
+              </label>
+            );
+          })}
+          <label className={`cursor-pointer rounded-2xl border-2 p-3 ${!it.enabled ? "border-ink" : "border-line hover:border-ink/40"}`}>
+            <input type="radio" name="intro-style" checked={!it.enabled} onChange={() => set({ enabled: false })} className="sr-only" />
+            <span aria-hidden className="grid h-40 place-items-center rounded-xl border border-dashed border-line text-sm text-ink/50">The shop opens straight away</span>
+            <Choice on={!it.enabled} label="No animation" note="Skip the opening screen" />
+          </label>
         </div>
       </Panel>
 
@@ -163,5 +162,17 @@ export function IntroEditor() {
         </fieldset>
       </Panel>
     </div>
+  );
+}
+
+function Choice({ on, label, note }: { on: boolean; label: string; note: string }) {
+  return (
+    <>
+      <span className="mt-2 flex items-center gap-2 font-semibold">
+        <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${on ? "border-ink" : "border-line"}`}>{on ? <span className="h-2.5 w-2.5 rounded-full bg-ink" /> : null}</span>
+        {label}
+      </span>
+      <span className="mt-0.5 block text-sm text-ink/60">{note}</span>
+    </>
   );
 }

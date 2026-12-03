@@ -31,6 +31,7 @@ export type AdminRoute = {
   path: string; // e.g. "orders/:id/status"
   sensitive?: boolean;
   allowWithoutTotp?: boolean;
+  allowPasswordChange?: boolean;
   handler: (ctx: AdminContext) => Promise<Response | unknown>;
 };
 
@@ -64,7 +65,7 @@ export function createAdminHandler(routes: AdminRoute[]) {
       // Check the admin before saying anything about which endpoints exist.
       const db = getDb();
       const session = await getSessionFrom(req.headers);
-      const opts: AdminCheckOptions = { sensitive: found?.route.sensitive, allowWithoutTotp: found?.route.allowWithoutTotp };
+      const opts: AdminCheckOptions = { sensitive: found?.route.sensitive, allowWithoutTotp: found?.route.allowWithoutTotp, allowPasswordChange: found?.route.allowPasswordChange };
       const admin = await checkAdmin(db, session, opts);
       await enforce(req, "admin", admin.user.id);
       if (!found) throw pathExists ? new AppError("method_not_allowed", "Method not allowed", 405) : notFound("No such admin endpoint");

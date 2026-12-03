@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { SignOutButton } from "@/components/account/sign-out-button";
 import { AdminShell } from "@/components/admin/shell";
 import { loadSite } from "@/components/site-data";
 import Link from "next/link";
 import { requireAdmin } from "@/components/admin/guard";
 import { TwoFactorScreen } from "@/components/admin/two-factor";
+import { AdminLoginScreen, FirstPasswordScreen } from "@/components/admin/admin-password";
 
 /**
  * The admin is signed-in only and always rendered fresh, so skip Next's "instant
@@ -51,6 +53,8 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
 /** Nothing admin-specific renders until the gate has passed. */
 async function Gate({ children }: { children: React.ReactNode }) {
   const ctx = await requireAdmin("/admin");
+  if (ctx.mode === "login") return <AdminLoginScreen localDefault={ctx.localDefault} />;
+  if (ctx.mode === "password") return <FirstPasswordScreen />;
   if (ctx.mode === "2fa") return <TwoFactorScreen code={ctx.code} message={ctx.message} />;
   if (ctx.mode === "refused") return <Refused message={ctx.message} />;
   const site = await loadSite();
@@ -78,10 +82,14 @@ function Refused({ message }: { message: string }) {
     <div className="grid min-h-dvh place-items-center bg-surface px-4 py-10">
       <div className="w-full max-w-md rounded-[24px] bg-white p-6 text-center sm:p-8">
         <h1 className="font-display text-3xl font-extrabold tracking-[-0.04em]">No access</h1>
-        <p className="mt-2 text-ink/70">{message}. The admin is only open to the store owner&apos;s Google account.</p>
-        <Link href="/" className="mt-5 inline-flex min-h-11 items-center rounded-full bg-ink px-5 font-semibold text-white">
-          Back to the store
-        </Link>
+        <p className="mt-2 text-ink/70">{message}. The admin is only open to the store owner.</p>
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <SignOutButton className="inline-flex min-h-11 items-center rounded-full bg-ink px-5 font-semibold text-white disabled:opacity-60" />
+          <Link href="/" className="inline-flex min-h-11 items-center rounded-full border border-line px-5 font-semibold">
+            Back to the store
+          </Link>
+        </div>
+        <p className="mt-3 text-sm text-ink/55">Sign out, then open the admin again and enter the admin password.</p>
       </div>
     </div>
   );

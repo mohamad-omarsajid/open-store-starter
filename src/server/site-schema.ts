@@ -20,9 +20,16 @@ const href = z.string().trim().max(500).refine(isSafeHref, "Use a path like /sho
 
 /** Images: https:// or our own /uploads/... files. */
 export function isSafeImage(v: string) {
-  return /^https:\/\/[^/\s"'()\\;<>]+\/[^\s"'()\\;<>]*$/i.test(v) || /^\/uploads\/[A-Za-z0-9._-]+$/.test(v);
+  return /^https:\/\/[^/\s"'()\\;<>]+\/[^\s"'()\\;<>]*$/i.test(v) || /^\/uploads\/[A-Za-z0-9._-]+$/.test(v) || /^\/demo\/[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)*\.(webp|jpg|jpeg|png|avif)$/.test(v);
 }
 const image = z.string().trim().max(600).refine(isSafeImage, "Use an https:// image or an uploaded file");
+
+/** Hero videos: an https:// .mp4/.webm link, or one of the store's own files (/demo/..., /uploads/...). */
+export function isSafeVideo(v: string) {
+  if (/[\s"'()\\;<>]/.test(v)) return false;
+  return /^https:\/\/[^/]+\/\S+$/i.test(v) || /^\/(demo|uploads)\/[A-Za-z0-9._/-]+\.(mp4|webm)$/.test(v) && !v.includes("..");
+}
+const video = z.string().trim().max(600).refine((v) => v === "" || isSafeVideo(v), "Use an https:// .mp4 or .webm link");
 const focus = z.string().regex(/^\d{1,3}% \d{1,3}%$/, 'Use "x% y%", e.g. "50% 30%"');
 
 const introIds = introStyles.map((s) => s.id) as [SiteConfig["intro"]["style"], ...SiteConfig["intro"]["style"][]];
@@ -34,6 +41,7 @@ const link = z.object({ label: text(60), href });
 const heroSlide = z.object({
   id,
   image,
+  video: video.default(""),
   imagePhone: image.nullable(),
   alt: text(200),
   title: text(120),
@@ -63,8 +71,8 @@ const homeSection = z.object({
 export const siteSchema = z.object({
   intro: z.object({
     enabled: z.boolean(),
-    style: z.enum(introIds),
-    content: z.enum(["text", "logo"]),
+    style: z.enum(introIds).catch("water"),
+    content: z.enum(["auto", "text", "logo", "both"]),
     /** empty = the store name */
     text: text(40),
     logoUrl: image.nullable(),
@@ -76,6 +84,7 @@ export const siteSchema = z.object({
   brand: z.object({
     name: text(60).min(1),
     tagline: text(160),
+    logoMode: z.enum(["text", "image", "both"]).default("text"),
     logoUrl: image.nullable(),
     logoHeight: z.number().int().min(12).max(120),
     faviconUrl: image.nullable(),

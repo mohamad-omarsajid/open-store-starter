@@ -199,8 +199,6 @@ export async function dashboard(db: DB) {
       count: failed.mismatches,
       message: "A payment arrived with the wrong amount and was not accepted. Check the order timeline.",
     });
-  if (!cfg.security.adminTotpRequired)
-    alerts.push({ level: "danger", key: "2fa_off", message: "Two-factor sign-in for the admin is off. Turn it back on in Settings." });
 
   return {
     currency: cfg.currency.base,

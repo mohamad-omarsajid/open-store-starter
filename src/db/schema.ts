@@ -138,6 +138,17 @@ export const adminStepUp = pgTable("admin_step_up", {
   verifiedAt: timestamp("verified_at", { withTimezone: true }).notNull(),
 });
 
+/**
+ * A session that passed the admin password (POST /api/admin-login). Only these
+ * sessions reach the admin; a Google or customer sign-in with the same email does not.
+ */
+export const adminPasswordSession = pgTable("admin_password_session", {
+  sessionId: text("session_id")
+    .primaryKey()
+    .references(() => session.id, { onDelete: "cascade" }),
+  createdAt: createdAt(),
+});
+
 /** Failed sign-in tracking for lockout. */
 export const loginFailure = pgTable("login_failure", {
   email: text("email").primaryKey(),

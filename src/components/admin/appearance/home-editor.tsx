@@ -12,6 +12,9 @@ import { MoveButtons, TextInput, move } from "./fields";
 import { PageProblems, ResetPart, useSite } from "./provider";
 import { LIMITS, newId } from "./validate";
 
+/** Videos offered in the menu besides "your own link" (none ship with the store). */
+const builtInVideos: { src: string; poster: string; label: string }[] = [];
+
 const typeLabel = (t: HomeSection["type"]) => sectionTypes.find((s) => s.type === t)?.label ?? t;
 const typeNote = (t: HomeSection["type"]) => sectionTypes.find((s) => s.type === t)?.note ?? "";
 const builtIn = new Set(siteDefaults.homepage.map((s) => s.id));
@@ -49,7 +52,9 @@ export function HomeEditor() {
     <div className="space-y-6">
       <PageProblems page="home" />
       <Panel title="Sections, top to bottom" action={<ResetPart part="homepage" label="Home page sections" />}>
-        <p className="-mt-2 mb-4 text-[15px] text-ink/70">Switch sections on or off, change their order, or open one to edit it. Built-in sections can be hidden but not deleted.</p>
+        <p className="-mt-2 mb-4 text-[15px] text-ink/70">
+          Switch sections on or off, change their order, or open one to edit it. Built-in sections can be hidden but not deleted.
+        </p>
         <ol className="space-y-3">
           {list.map((s, i) => {
             const isOpen = open === s.id;
@@ -68,7 +73,12 @@ export function HomeEditor() {
                     </p>
                   </div>
                   <label className="flex items-center gap-2 text-sm font-semibold">
-                    <input type="checkbox" checked={s.enabled} onChange={(e) => setSection(s.id, { enabled: e.target.checked })} className="h-5 w-5 accent-ink" />
+                    <input
+                      type="checkbox"
+                      checked={s.enabled}
+                      onChange={(e) => setSection(s.id, { enabled: e.target.checked })}
+                      className="h-5 w-5 accent-ink"
+                    />
                     Show
                   </label>
                   <MoveButtons index={i} length={list.length} onMove={(f, t) => setList((l) => move(l, f, t))} what={s.title || typeLabel(s.type)} />
@@ -152,7 +162,14 @@ function SectionForm({ s, index, set }: { s: HomeSection; index: number; set: (p
   if (s.type === "hero")
     return (
       <div className="space-y-5">
-        <TextInput label="Name in this list" value={s.title} onChange={(v) => set({ title: v })} maxLength={80} placeholder="Hero slider" hint="Only shown here, to tell sections apart. Each slide has its own title below." />
+        <TextInput
+          label="Name in this list"
+          value={s.title}
+          onChange={(v) => set({ title: v })}
+          maxLength={80}
+          placeholder="Hero slider"
+          hint="Only shown here, to tell sections apart. Each slide has its own title below."
+        />
         <HeroForm />
       </div>
     );
@@ -160,7 +177,13 @@ function SectionForm({ s, index, set }: { s: HomeSection; index: number; set: (p
     const cats = s.type === "categories";
     return (
       <div className="space-y-4">
-        <TextInput label="Section title" value={s.title} onChange={(v) => set({ title: v })} maxLength={80} hint="Saved with the rest of the page (Save at the bottom)." />
+        <TextInput
+          label="Section title"
+          value={s.title}
+          onChange={(v) => set({ title: v })}
+          maxLength={80}
+          hint="Saved with the rest of the page (Save at the bottom)."
+        />
         <div>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-semibold">Tiles: one per {cats ? "category" : "department"}, in this order</h3>
@@ -169,9 +192,15 @@ function SectionForm({ s, index, set }: { s: HomeSection; index: number; set: (p
             </Link>
           </div>
           <p className="mb-3 rounded-xl bg-accent-soft px-3 py-2 text-sm">
-            Tile names, photos and order are part of your catalogue, so each one saves straight away with its own Save button (and &ldquo;Save order&rdquo;), not with the page&apos;s Save.
+            Tile names, photos and order are part of your catalogue, so each one saves straight away with its own Save button (and &ldquo;Save order&rdquo;),
+            not with the page&apos;s Save.
           </p>
-          <TaxonomyEditor kind={cats ? "category" : "audience"} noun={cats ? "category" : "department"} items={cats ? catalog.categories : catalog.departments} startNew={false} />
+          <TaxonomyEditor
+            kind={cats ? "category" : "audience"}
+            noun={cats ? "category" : "department"}
+            items={cats ? catalog.categories : catalog.departments}
+            startNew={false}
+          />
         </div>
       </div>
     );
@@ -226,14 +255,27 @@ function SectionForm({ s, index, set }: { s: HomeSection; index: number; set: (p
         <TextInput label="Text" value={s.body} onChange={(v) => set({ body: v })} rows={3} maxLength={400} />
         <div className="grid gap-4 sm:grid-cols-2">
           <TextInput label="Button label" value={s.ctaLabel} onChange={(v) => set({ ctaLabel: v })} maxLength={40} />
-          <TextInput label="Button link" value={s.ctaHref} onChange={(v) => set({ ctaHref: v })} field={f("ctaHref")} maxLength={300} placeholder="/shop?cat=your-category" />
+          <TextInput
+            label="Button link"
+            value={s.ctaHref}
+            onChange={(v) => set({ ctaHref: v })}
+            field={f("ctaHref")}
+            maxLength={300}
+            placeholder="/shop?cat=your-category"
+          />
         </div>
         <fieldset>
           <legend className="mb-1 text-sm font-semibold">Photo on the</legend>
           <div className="flex gap-5 text-[15px]">
             {(["left", "right"] as const).map((side) => (
               <label key={side} className="flex items-center gap-2">
-                <input type="radio" name={`side-${s.id}`} checked={s.imageSide === side} onChange={() => set({ imageSide: side })} className="h-5 w-5 accent-ink" />
+                <input
+                  type="radio"
+                  name={`side-${s.id}`}
+                  checked={s.imageSide === side}
+                  onChange={() => set({ imageSide: side })}
+                  className="h-5 w-5 accent-ink"
+                />
                 {side === "left" ? "Left" : "Right"}
               </label>
             ))}
@@ -258,9 +300,26 @@ function HeroForm() {
   return (
     <div className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Toggle checked={h.autoplay} onChange={(v) => setHero({ autoplay: v })} label="Move to the next slide by itself" hint="Pauses when a shopper hovers or prefers reduced motion." />
+        <Toggle
+          checked={h.autoplay}
+          onChange={(v) => setHero({ autoplay: v })}
+          label="Move to the next slide by itself"
+          hint="Pauses when a shopper hovers or prefers reduced motion."
+        />
         <Field label={`Seconds per slide: ${h.intervalSeconds}`}>
-          {(a) => <input {...a} type="range" min={3} max={15} step={0.5} disabled={!h.autoplay} value={h.intervalSeconds} onChange={(e) => setHero({ intervalSeconds: Number(e.target.value) })} className="w-full accent-ink" />}
+          {(a) => (
+            <input
+              {...a}
+              type="range"
+              min={3}
+              max={15}
+              step={0.5}
+              disabled={!h.autoplay}
+              value={h.intervalSeconds}
+              onChange={(e) => setHero({ intervalSeconds: Number(e.target.value) })}
+              className="w-full accent-ink"
+            />
+          )}
         </Field>
       </div>
       {errorFor("hero.slides") ? <p className="font-semibold text-alert-ink">{errorFor("hero.slides")}</p> : null}
@@ -312,21 +371,76 @@ function HeroForm() {
                     onPickFocus={(pos) => setSlide(sl.id, { focusPhone: pos })}
                     hint={sl.imagePhone ? `Focus on phones: ${sl.focusPhone}.` : "Without one, phones show the main photo."}
                   />
+                  <Field
+                    label="Motion video (optional)"
+                    error={errorFor(`hero.${i}.video`)}
+                    hint="Plays silently on a loop over the photo. People who prefer less motion, or are on data saver, see the photo instead, so use the video's first frame as the photo."
+                  >
+                    {(a) => (
+                      <select
+                        {...a}
+                        className={input}
+                        value={!sl.video ? "" : builtInVideos.some((b) => b.src === sl.video) ? sl.video : "custom"}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          const b = builtInVideos.find((x) => x.src === v);
+                          if (b) setSlide(sl.id, { video: b.src, image: b.poster });
+                          else setSlide(sl.id, { video: v === "custom" ? "https://" : "" });
+                        }}
+                      >
+                        <option value="">None (photo only)</option>
+                        {builtInVideos.map((b) => (
+                          <option key={b.src} value={b.src}>
+                            {b.label}
+                          </option>
+                        ))}
+                        <option value="custom">My own video link…</option>
+                      </select>
+                    )}
+                  </Field>
+                  {sl.video && !builtInVideos.some((b) => b.src === sl.video) ? (
+                    <TextInput
+                      label="Video link (.mp4 or .webm, starting https://)"
+                      value={sl.video}
+                      onChange={(v) => setSlide(sl.id, { video: v.trim() })}
+                      field={`hero.${i}.video`}
+                      maxLength={600}
+                      hint="Keep it short (5–10 seconds) and small (under 3 MB). Upload it to your file or video hosting and paste the direct link."
+                    />
+                  ) : null}
                 </div>
                 <div className="space-y-4">
-                  <TextInput label="Alt text (what the photo shows)" value={sl.alt} onChange={(v) => setSlide(sl.id, { alt: v })} field={`hero.${i}.alt`} maxLength={200} />
+                  <TextInput
+                    label="Alt text (what the photo shows)"
+                    value={sl.alt}
+                    onChange={(v) => setSlide(sl.id, { alt: v })}
+                    field={`hero.${i}.alt`}
+                    maxLength={200}
+                  />
                   <TextInput label="Title" value={sl.title} onChange={(v) => setSlide(sl.id, { title: v })} maxLength={60} />
                   <TextInput label="Subtitle" value={sl.subtitle} onChange={(v) => setSlide(sl.id, { subtitle: v })} maxLength={120} />
                   <div className="grid gap-4 sm:grid-cols-2">
                     <TextInput label="Button label" value={sl.ctaLabel} onChange={(v) => setSlide(sl.id, { ctaLabel: v })} maxLength={40} />
-                    <TextInput label="Button link" value={sl.ctaHref} onChange={(v) => setSlide(sl.id, { ctaHref: v })} field={`hero.${i}.ctaHref`} maxLength={300} />
+                    <TextInput
+                      label="Button link"
+                      value={sl.ctaHref}
+                      onChange={(v) => setSlide(sl.id, { ctaHref: v })}
+                      field={`hero.${i}.ctaHref`}
+                      maxLength={300}
+                    />
                   </div>
                   <fieldset>
                     <legend className="mb-1 text-sm font-semibold">Text colour over the photo</legend>
                     <div className="flex gap-5 text-[15px]">
                       {(["light", "dark"] as const).map((c) => (
                         <label key={c} className="flex items-center gap-2">
-                          <input type="radio" name={`tc-${sl.id}`} checked={sl.textColor === c} onChange={() => setSlide(sl.id, { textColor: c })} className="h-5 w-5 accent-ink" />
+                          <input
+                            type="radio"
+                            name={`tc-${sl.id}`}
+                            checked={sl.textColor === c}
+                            onChange={() => setSlide(sl.id, { textColor: c })}
+                            className="h-5 w-5 accent-ink"
+                          />
                           {c === "light" ? "White (for dark photos)" : "Black (for light photos)"}
                         </label>
                       ))}
@@ -336,7 +450,12 @@ function HeroForm() {
                     <div className="relative aspect-[16/9] overflow-hidden rounded-xl" aria-label="Slide preview">
                       {/* eslint-disable-next-line @next/next/no-img-element -- slide preview */}
                       <img src={sl.image} alt="" className="h-full w-full object-cover" style={{ objectPosition: sl.focus }} />
-                      <div className={`absolute inset-x-0 bottom-0 p-3 ${sl.textColor === "light" ? "bg-gradient-to-t from-black/50 text-white" : "bg-gradient-to-t from-white/60 text-black"}`}>
+                      {sl.video && sl.video !== "https://" ? (
+                        <video src={sl.video} muted loop playsInline autoPlay aria-hidden className="absolute inset-0 h-full w-full object-cover" />
+                      ) : null}
+                      <div
+                        className={`absolute inset-x-0 bottom-0 p-3 ${sl.textColor === "light" ? "bg-gradient-to-t from-black/50 text-white" : "bg-gradient-to-t from-white/60 text-black"}`}
+                      >
                         <p className="text-lg font-bold">{sl.title}</p>
                         <p className="text-sm">{sl.subtitle}</p>
                       </div>
@@ -352,7 +471,20 @@ function HeroForm() {
         type="button"
         disabled={h.slides.length >= LIMITS.slides}
         onClick={() => {
-          const s: HeroSlide = { id: newId("slide"), image: "", imagePhone: null, alt: "", title: "", subtitle: "", ctaLabel: "Shop now", ctaHref: "/shop", focus: "50% 50%", focusPhone: "50% 50%", textColor: "light" };
+          const s: HeroSlide = {
+            id: newId("slide"),
+            image: "",
+            video: "",
+            imagePhone: null,
+            alt: "",
+            title: "",
+            subtitle: "",
+            ctaLabel: "Shop now",
+            ctaHref: "/shop",
+            focus: "50% 50%",
+            focusPhone: "50% 50%",
+            textColor: "light",
+          };
           setHero({ slides: [...h.slides, s] });
           setOpen(s.id);
         }}

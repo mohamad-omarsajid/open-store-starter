@@ -98,4 +98,6 @@ export type ProductCardData = {
   defaultVariantId: string;
   /** Variants in order (max 12) for quick-add on cards; id = variant id. */
   options: { id: string; label: string; inStock: boolean }[];
+  /** What the variants differ by: "Size", "Colour", "Volume"... ("Option" when not named). */
+  optionName: string;
 };

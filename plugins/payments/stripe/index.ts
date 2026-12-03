@@ -18,6 +18,12 @@ export default definePaymentPlugin({
   kind: "online",
   // Stripe charges in 135+ currencies, including GBP, USD and PKR.
   currencies: "any",
+  setupHelp: {
+    label: "Stripe dashboard: API keys",
+    url: "https://dashboard.stripe.com/apikeys",
+    steps:
+      "In the Stripe dashboard open Developers > API keys and copy the publishable key (pk_...) and secret key (sk_...). Then open Developers > Webhooks, add an endpoint for <your site>/api/webhooks/stripe and copy its signing secret (whsec_...). Use test-mode keys until you are ready to take real payments.",
+  },
   settingsSchema: [
     { key: "secretKey", label: "Secret key", type: "secret", required: true, env: "STRIPE_SECRET_KEY", help: "Starts with sk_live_ or sk_test_" },
     {

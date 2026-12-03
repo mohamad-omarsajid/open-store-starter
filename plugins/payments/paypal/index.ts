@@ -82,6 +82,12 @@ export default definePaymentPlugin({
   description: "PayPal wallet and cards through PayPal Checkout.",
   kind: "online",
   currencies: PAYPAL_CURRENCIES,
+  setupHelp: {
+    label: "PayPal developer dashboard: Apps & Credentials",
+    url: "https://developer.paypal.com/dashboard/applications",
+    steps:
+      "Sign in to the PayPal developer dashboard, open Apps & Credentials, pick Sandbox or Live and create an app. Copy its Client ID and Secret. In the app's Webhooks section add <your site>/api/webhooks/paypal (events: Payment capture completed, denied, refunded) and copy the Webhook ID. Mode must match the credentials.",
+  },
   settingsSchema: [
     { key: "mode", label: "Mode", type: "select", options: ["sandbox", "live"], required: true, env: "PAYPAL_MODE" },
     { key: "clientId", label: "Client ID", type: "text", required: true, env: "PAYPAL_CLIENT_ID" },

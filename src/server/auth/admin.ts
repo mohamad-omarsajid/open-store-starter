@@ -1,14 +1,12 @@
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { DB } from "@/db/types";
 import * as s from "@/db/schema";
 import { AppError, forbidden, unauthorized } from "../errors";
 import { getSetting } from "../settings";
 import { decrypt, encrypt, sha256 } from "../security/crypto";
 import { isAdminEmail } from "./admin-email";
+import { hasAdminPassword, isPasswordSession } from "./admin-password";
 import { newBackupCodes, newSecret, otpauthUri, verifyCode } from "./totp";
-
-/** Admin sessions older than this must sign in again (short expiry for the admin). */
-export const ADMIN_SESSION_MAX_HOURS = Number(process.env.ADMIN_SESSION_MAX_HOURS ?? 12);
 
 export type AdminSessionInput = {
   user: { id: string; email: string; role: string; blocked: boolean };
@@ -20,32 +18,36 @@ export type AdminCheckOptions = {
   sensitive?: boolean;
   /** 2FA setup/verify endpoints themselves. */
   allowWithoutTotp?: boolean;
+  /** The change-password endpoint (allowed before the starting password is replaced). */
+  allowPasswordChange?: boolean;
 };
 
 /**
  * The server-side admin check, run on every admin request:
- * valid session + email equals ADMIN_EMAIL + admin role in the database +
- * a Google account + 2FA passed (fresh for sensitive actions).
+ * valid session that signed in with the admin password + email equals ADMIN_EMAIL +
+ * admin role in the database + its own password chosen (not the starting one) +
+ * 2FA passed if the owner turned the authenticator on (fresh for sensitive actions).
+ * The session doesn't expire on a timer (see admin-password.ts).
  * Throws AppError (401/403) with a code the admin UI can act on.
  */
 export async function checkAdmin(db: DB, current: AdminSessionInput | null, opts: AdminCheckOptions = {}) {
-  if (!current) throw unauthorized("Sign in with the admin Google account", "login_required");
+  if (!current) throw unauthorized("Sign in with the admin password", "login_required");
   const { user, session } = current;
   if (!isAdminEmail(user.email)) throw forbidden("Not allowed", "not_admin");
   const fresh = await db.query.user.findFirst({ where: eq(s.user.id, user.id) });
   if (!fresh || fresh.role !== "admin" || fresh.blocked || !isAdminEmail(fresh.email)) throw forbidden("Not allowed", "not_admin");
-  const google = await db.query.account.findFirst({
-    where: and(eq(s.account.userId, user.id), eq(s.account.providerId, "google")),
-  });
-  if (!google) throw forbidden("The admin must sign in with Google", "google_required");
-  if (Date.now() - session.createdAt.getTime() > ADMIN_SESSION_MAX_HOURS * 3600_000) {
-    throw unauthorized("Your admin session has expired. Sign in again.", "reauth");
+  // Only a sign-in with the admin password opens the admin (not Google or the shop's email form).
+  if (!(await isPasswordSession(db, session.id))) throw unauthorized("Sign in with the admin password", "login_required");
+  const passwordChosen = await hasAdminPassword(db, user.id);
+  if (!passwordChosen && !opts.allowPasswordChange) {
+    throw forbidden("Choose your own password to replace the starting one", "password_change_required");
   }
 
   const security = await getSetting(db, "security");
   const totp = await db.query.adminTotp.findFirst({ where: eq(s.adminTotp.userId, user.id) });
   const totpOn = Boolean(totp?.enabled);
-  if (!opts.allowWithoutTotp) {
+  // Still on the starting password: only the change-password step runs, without the authenticator.
+  if (!opts.allowWithoutTotp && passwordChosen) {
     if (security.adminTotpRequired && !totpOn) throw forbidden("Set up your authenticator app first", "2fa_setup_required");
     if (totpOn) {
       const step = await db.query.adminStepUp.findFirst({ where: eq(s.adminStepUp.sessionId, session.id) });

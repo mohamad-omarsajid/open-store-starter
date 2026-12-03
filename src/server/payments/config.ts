@@ -2,7 +2,8 @@ import { eq } from "drizzle-orm";
 import type { DB } from "@/db/types";
 import * as s from "@/db/schema";
 import { decrypt, encrypt, mask } from "../security/crypto";
-import { getPlugin, paymentPlugins } from "./plugins";
+import { getBuiltinPlugin, paymentPlugins } from "./plugins";
+import { listManualMethods, manualPlugin, manualSettings } from "./manual";
 import type { AvailabilityInput, PaymentContext, PaymentPlugin, PaymentSettings } from "./types";
 import { getSetting } from "../settings";
 
@@ -92,6 +93,23 @@ export async function paymentOptions(db: DB, input: AvailabilityInput, enabledCu
       instructions: typeof settings.instructions === "string" ? settings.instructions : undefined,
     });
   }
+  // Owner-defined offline methods (bank transfer, wallet transfer...): name + instructions from /admin.
+  for (const m of await listManualMethods(db)) {
+    if (!m.enabled) continue;
+    const ok = manualPlugin(m.id).isAvailable!(input, manualSettings(m));
+    const reason = ok === true ? undefined : ok;
+    out.push({
+      id: m.id,
+      name: m.name,
+      description: m.instructions,
+      kind: "offline",
+      available: !reason,
+      reason,
+      // Like cash on delivery: no gateway, the order is recorded in the display (or base) currency.
+      chargeCurrency: enabledCurrencies.includes(input.currency) ? input.currency : input.baseCurrency,
+      instructions: m.instructions,
+    });
+  }
   return out;
 }
 
@@ -102,11 +120,15 @@ export async function providerAdminView(db: DB) {
     const row = await db.query.paymentProviders.findFirst({ where: eq(s.paymentProviders.id, plugin.id) });
     const secrets = readSecrets(row?.secretSettingsEnc ?? null);
     const { settings } = await resolveSettings(db, plugin);
+    const missing = missingRequired(plugin, settings);
     out.push({
       id: plugin.id,
       name: plugin.name,
       description: plugin.description,
       kind: plugin.kind,
+      setupHelp: plugin.setupHelp ?? null,
+      /** Switched on and every required key present: customers can pay with it. */
+      connected: Boolean(row?.enabled) && missing.length === 0,
       enabled: Boolean(row?.enabled),
       fields: plugin.settingsSchema.map((f) => {
         const v = settings[f.key];
@@ -125,7 +147,7 @@ export async function providerAdminView(db: DB) {
           source: savedInAdmin ? "admin" : v !== undefined ? "env" : null,
         };
       }),
-      missing: missingRequired(plugin, settings),
+      missing,
     });
   }
   return out;
@@ -133,7 +155,7 @@ export async function providerAdminView(db: DB) {
 
 /** Saves the admin form. An empty secret field keeps the stored value; null clears it. */
 export async function saveProviderSettings(db: DB, id: string, input: { enabled?: boolean; values?: Record<string, unknown> }) {
-  const plugin = getPlugin(id);
+  const plugin = getBuiltinPlugin(id);
   if (!plugin) throw new Error("Unknown payment provider");
   const row = await db.query.paymentProviders.findFirst({ where: eq(s.paymentProviders.id, id) });
   const publicSettings: Record<string, unknown> = { ...(row?.publicSettings ?? {}) };

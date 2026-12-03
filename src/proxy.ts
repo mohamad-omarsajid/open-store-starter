@@ -38,11 +38,11 @@ function csp() {
     "font-src 'self' data:",
     `connect-src 'self' ${turnstile} https://images.unsplash.com https://res.cloudinary.com${isDev ? " ws: wss:" : ""} ${extraConnect}`.trim(),
     `frame-src ${turnstile} https://js.stripe.com https://*.paypal.com`,
-    "media-src 'self' https://res.cloudinary.com",
+    "media-src 'self' https:",
     "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self' https://checkout.stripe.com https://*.paypal.com https://accounts.google.com",
+    "form-action 'self' https://checkout.stripe.com https://*.paypal.com https://accounts.google.com https://sandbox.jazzcash.com.pk https://payments.jazzcash.com.pk",
     "frame-ancestors 'none'",
     ...(isDev ? [] : ["upgrade-insecure-requests"]),
   ].join("; ");
@@ -63,6 +63,8 @@ function secure(res: NextResponse) {
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const CSRF_EXEMPT = ["/api/webhooks/", "/api/auth/", "/api/cron/"];
+/** Exact paths a payment gateway posts to from the buyer's browser (verified by the gateway's signature). */
+const CSRF_EXEMPT_EXACT = new Set(["/api/payments/jazzcash/return"]);
 
 function sameOrigin(req: NextRequest) {
   const origin = req.headers.get("origin") ?? req.headers.get("referer");
@@ -96,7 +98,7 @@ export async function proxy(req: NextRequest) {
   }
 
   if (pathname.startsWith("/api/")) {
-    if (!SAFE_METHODS.has(req.method) && !CSRF_EXEMPT.some((p) => pathname.startsWith(p)) && !sameOrigin(req)) {
+    if (!SAFE_METHODS.has(req.method) && !CSRF_EXEMPT_EXACT.has(pathname) && !CSRF_EXEMPT.some((p) => pathname.startsWith(p)) && !sameOrigin(req)) {
       return secure(NextResponse.json({ error: { code: "csrf", message: "Cross-site request refused" } }, { status: 403 }));
     }
     // Rate limits key on this header: overwrite whatever the client sent.

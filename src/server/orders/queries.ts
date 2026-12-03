@@ -3,11 +3,13 @@ import type { DB } from "@/db/types";
 import * as s from "@/db/schema";
 import { notFound } from "../errors";
 import { statusLabels, type OrderStatus } from "./service";
+import { getManualMethod, isManualId, manualLabelFromId } from "../payments/manual";
 
 const timelineSteps: OrderStatus[] = ["placed", "confirmed", "packed", "shipped", "delivered"];
 
 /** What a customer (or the public tracking page) may see about an order. */
 export async function orderView(db: DB, order: typeof s.orders.$inferSelect, opts: { includeAddress: boolean }) {
+  const manual = isManualId(order.paymentProvider) ? await getManualMethod(db, order.paymentProvider) : null;
   const [items, events] = await Promise.all([
     db.select().from(s.orderItems).where(eq(s.orderItems.orderId, order.id)).orderBy(asc(s.orderItems.id)),
     db
@@ -25,6 +27,9 @@ export async function orderView(db: DB, order: typeof s.orders.$inferSelect, opt
     statusLabel: statusLabels[order.status],
     paymentStatus: order.paymentStatus,
     paymentMethod: order.paymentProvider,
+    /** Owner-defined offline method (bank transfer...): its name, and how to pay (owner view only). */
+    paymentMethodName: isManualId(order.paymentProvider) ? (manual?.name ?? manualLabelFromId(order.paymentProvider)) : null,
+    paymentInstructions: opts.includeAddress && manual ? manual.instructions : null,
     createdAt: order.createdAt,
     paidAt: order.paidAt,
     currency: order.baseCurrency,

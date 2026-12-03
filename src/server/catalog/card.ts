@@ -26,5 +26,6 @@ export function toCard(p: Product): ProductCardData {
     variantCount: p.variants.length,
     defaultVariantId: firstInStock.id,
     options: p.variants.slice(0, 12).map((v) => ({ id: v.id, label: v.label, inStock: v.stock > 0 })),
+    optionName: p.optionName || "Option",
   };
 }

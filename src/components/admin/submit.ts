@@ -173,7 +173,25 @@ export function submitMaintenance(input: { enabled: boolean; message: string }, 
 
 export function submitPaymentProvider(input: { id: string; enabled: boolean; values: Record<string, unknown> }, code: string | undefined, mode: Mode) {
   if (mode !== "live") return notWired(true, code);
-  return live(adminSavePaymentProvider(input.id, { enabled: input.enabled, values: input.values }, code), `${input.id === "cod" ? "Cash on delivery" : input.id === "paypal" ? "PayPal" : input.id === "stripe" ? "Stripe" : input.id} settings saved.`);
+  const names: Record<string, string> = { cod: "Cash on delivery", paypal: "PayPal", stripe: "Stripe", jazzcash: "JazzCash" };
+  return live(adminSavePaymentProvider(input.id, { enabled: input.enabled, values: input.values }, code), `${names[input.id] ?? input.id} settings saved.`);
+}
+
+/** Owner-defined offline payment method (bank transfer...). No `id` = add a new one. */
+export type ManualMethodInput = { id?: string; name: string; instructions: string; countries: string[]; enabled: boolean };
+export function submitManualMethod(input: ManualMethodInput, code: string | undefined, mode: Mode) {
+  if (mode !== "live") return notWired(true, code);
+  const { id, ...body } = input;
+  const slug = id?.replace(/^manual:/, "");
+  return live(
+    slug ? adminRequest("PUT", `payments/manual/${encodeURIComponent(slug)}`, body, code) : adminRequest("POST", "payments/manual", body, code),
+    slug ? `${input.name} saved.` : `${input.name} added.`,
+  );
+}
+
+export function submitDeleteManualMethod(input: { id: string; name: string }, code: string | undefined, mode: Mode) {
+  if (mode !== "live") return notWired(true, code);
+  return live(adminRequest("DELETE", `payments/manual/${encodeURIComponent(input.id.replace(/^manual:/, ""))}`, undefined, code), `${input.name} removed.`);
 }
 
 export async function submitDisableTwoFactor(input: { code: string }, code: string | undefined, mode: Mode): Promise<SaveResult> {

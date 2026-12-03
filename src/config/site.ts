@@ -27,14 +27,35 @@ export const fontChoices = [
 export type FontId = (typeof fontChoices)[number]["id"];
 
 // ---------- Opening animation ----------
+/** What the opening animation shows: the name, the logo image, or both. */
+export type IntroShows = "text" | "logo" | "both";
+
+/** Each style suits one kind of logo; water works for all three. */
 export const introStyles = [
-  { id: "water", label: "Water filling", note: "The name or logo fills up with a rising wave" },
-  { id: "draw", label: "Outline draw", note: "Letters are drawn as outlines, then filled in" },
-  { id: "reveal", label: "Slide up", note: "The name slides up from behind a line" },
-  { id: "fade", label: "Fade and zoom", note: "A soft fade with a gentle zoom" },
-  { id: "curtain", label: "Curtain", note: "The name shows, then two panels open like curtains" },
-] as const;
+  { id: "water", label: "Water filling", note: "Fills up with a rising wave", for: ["text", "logo", "both"] },
+  { id: "rise", label: "Letters rise", note: "Each letter rises into place, one after another", for: ["text"] },
+  { id: "spread", label: "Letters gather", note: "Wide-spaced letters drift together and sharpen", for: ["text"] },
+  { id: "pop", label: "Pop in", note: "The logo springs in from small, with a soft bounce", for: ["logo"] },
+  { id: "wipe", label: "Wipe in", note: "The logo is revealed from left to right", for: ["logo"] },
+  { id: "stack", label: "Logo, then name", note: "The logo pops in, then the name rises below it", for: ["both"] },
+  { id: "side", label: "Side by side", note: "The logo slides aside and the name wipes in next to it", for: ["both"] },
+] as const satisfies readonly { id: string; label: string; note: string; for: readonly IntroShows[] }[];
 export type IntroStyle = (typeof introStyles)[number]["id"];
+
+export const stylesFor = (shows: IntroShows) => introStyles.filter((x) => (x.for as readonly IntroShows[]).includes(shows));
+
+/**
+ * What the animation shows once "auto" is resolved against the brand logo,
+ * and a style that suits it (an unsuited style falls back to water).
+ * A logo is only shown when there is one to show.
+ */
+export function resolveIntro(intro: SiteConfig["intro"], brand: SiteConfig["brand"]): { shows: IntroShows; style: IntroStyle; logo: string | null } {
+  const logo = intro.logoUrl || brand.logoUrl || null;
+  let shows: IntroShows = intro.content === "auto" ? (brand.logoMode === "image" ? "logo" : brand.logoMode === "both" ? "both" : "text") : intro.content;
+  if (shows !== "text" && !logo) shows = "text";
+  const style = stylesFor(shows).some((x) => x.id === intro.style) ? intro.style : "water";
+  return { shows, style, logo: shows === "text" ? null : logo };
+}
 
 // ---------- Home page sections ----------
 export const sectionTypes = [
@@ -56,6 +77,12 @@ export type Link = { label: string; href: string };
 export type HeroSlide = {
   id: string;
   image: string;
+  /**
+   * Optional looping video (muted, no sound) shown instead of the photo. The photo
+   * stays as its first frame and is what phones on data saver and people who
+   * prefer less motion see. "" = photo only.
+   */
+  video: string;
   /** optional different crop/photo for phones */
   imagePhone: string | null;
   alt: string;
@@ -94,8 +121,8 @@ export type SiteConfig = {
   intro: {
     enabled: boolean;
     style: IntroStyle;
-    /** show the name as text, or a logo image */
-    content: "text" | "logo";
+    /** "auto" follows the brand logo (name, image, or both); or force one */
+    content: "auto" | IntroShows;
     /** text to show; empty = the store name */
     text: string;
     /** logo to show; empty = the brand logo */
@@ -111,7 +138,8 @@ export type SiteConfig = {
   brand: {
     name: string;
     tagline: string;
-    /** if set, shown instead of the name in the header */
+    /** header shows the name as text, the logo image, or the logo with the name beside it */
+    logoMode: "text" | "image" | "both";
     logoUrl: string | null;
     /** logo height in px in the header */
     logoHeight: number;
@@ -213,7 +241,7 @@ export const siteDefaults: SiteConfig = {
   intro: {
     enabled: true,
     style: "water",
-    content: "text",
+    content: "auto",
     text: "",
     logoUrl: null,
     background: "#ffffff",
@@ -224,6 +252,7 @@ export const siteDefaults: SiteConfig = {
   brand: {
     name: "Kiosk",
     tagline: "Everyday clothing for men, women and juniors",
+    logoMode: "text",
     logoUrl: null,
     logoHeight: 28,
     faviconUrl: null,
@@ -253,50 +282,67 @@ export const siteDefaults: SiteConfig = {
     slides: [
       {
         id: "s1",
-        image: u("1700150607117-ebff107cbe2b"),
+        image: u("1760337741510-1a4661e036fa"),
+        video: "",
         imagePhone: null,
-        alt: "A man in a moss green knit sweater sitting against a pale wall",
-        title: "Winter knits",
-        subtitle: "Chunky, soft and made for layering.",
-        ctaLabel: "Shop knitwear",
-        ctaHref: "/shop?cat=knitwear",
-        focus: "60% 30%",
-        focusPhone: "22% 40%",
+        alt: "Four models in jackets and coats standing against a red backdrop",
+        title: "The new season",
+        subtitle: "Coats, knits and denim for the colder months.",
+        ctaLabel: "Shop now",
+        ctaHref: "/shop",
+        focus: "50% 30%",
+        focusPhone: "50% 30%",
         textColor: "light",
       },
       {
         id: "s2",
-        image: u("1645819134235-3a84d184644f"),
+        image: u("1698308022672-7aba47bf84f9"),
+        video: "",
         imagePhone: null,
-        alt: "A woman in a camel coat and sunglasses against a blue sky",
-        title: "The outerwear edit",
-        subtitle: "Coats and jackets for every forecast.",
-        ctaLabel: "Shop jackets & coats",
-        ctaHref: "/shop?cat=outerwear",
-        focus: "40% 30%",
-        focusPhone: "46% 30%",
+        alt: "A woman in a black off-shoulder dress by a lake",
+        title: "Women",
+        subtitle: "Dresses and evening pieces.",
+        ctaLabel: "Shop women",
+        ctaHref: "/shop?collection=women",
+        focus: "45% 35%",
+        focusPhone: "42% 40%",
         textColor: "light",
       },
       {
         id: "s3",
-        image: u("1603189343302-e603f7add05a"),
+        image: u("1764593008677-f909daa03c94"),
+        video: "",
         imagePhone: null,
-        alt: "A silhouette in a wide-sleeved black jacket against a white background",
+        alt: "A man in a brown tailored jacket and sunglasses in a narrow street",
+        title: "Men",
+        subtitle: "Tailoring and outerwear, made to last.",
+        ctaLabel: "Shop men",
+        ctaHref: "/shop?collection=men",
+        focus: "55% 12%",
+        focusPhone: "56% 20%",
+        textColor: "light",
+      },
+      {
+        id: "s4",
+        image: u("1633655442432-620aa55d7ac1"),
+        video: "",
+        imagePhone: null,
+        alt: "Jackets and shirts on a copper rail in a bright shop",
         title: "New in",
         subtitle: "Fresh drops every week.",
         ctaLabel: "Shop new arrivals",
         ctaHref: "/shop?sort=new",
-        focus: "35% 25%",
-        focusPhone: "30% 30%",
-        textColor: "light",
+        focus: "50% 40%",
+        focusPhone: "35% 50%",
+        textColor: "dark",
       },
     ],
   },
   homepage: [
     section({ id: "hero", type: "hero" }),
+    section({ id: "new-in", type: "newIn", title: "New in", limit: 8 }),
     section({ id: "categories", type: "categories", title: "Shop by category" }),
     section({ id: "departments", type: "departments", title: "Shop by department" }),
-    section({ id: "new-in", type: "newIn", title: "New in", limit: 8 }),
     section({
       id: "denim",
       type: "banner",
@@ -380,11 +426,16 @@ export const siteDefaults: SiteConfig = {
 export function withSiteDefaults(stored: Partial<SiteConfig> | null | undefined): SiteConfig {
   const s = stored ?? {};
   return {
-    intro: { ...siteDefaults.intro, ...s.intro },
-    brand: { ...siteDefaults.brand, ...s.brand },
+    intro: (() => {
+      const i = { ...siteDefaults.intro, ...s.intro };
+      // Styles from older versions (draw, reveal, fade, curtain) become water.
+      return { ...i, style: introStyles.some((x) => x.id === i.style) ? i.style : "water" };
+    })(),
+    // Older saves have no logoMode: a saved logo meant "show the image".
+    brand: { ...siteDefaults.brand, ...(s.brand?.logoUrl && !s.brand.logoMode ? { logoMode: "image" as const } : {}), ...s.brand },
     theme: { ...siteDefaults.theme, ...s.theme },
     announcement: { ...siteDefaults.announcement, ...s.announcement },
-    hero: { ...siteDefaults.hero, ...s.hero },
+    hero: { ...siteDefaults.hero, ...s.hero, slides: (s.hero?.slides ?? siteDefaults.hero.slides).map((x) => ({ ...x, video: x.video ?? "" })) },
     homepage: s.homepage?.length ? s.homepage.map((x) => ({ ...section({ id: x.id, type: x.type }), ...x })) : siteDefaults.homepage,
     navigation: { ...siteDefaults.navigation, ...s.navigation },
     footer: { ...siteDefaults.footer, ...s.footer },
