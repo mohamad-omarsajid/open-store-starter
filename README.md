@@ -19,7 +19,9 @@ Every word, photo, colour, font, section, size, menu and animation is changed fr
 
 ---
 
-## 100% editable
+<a id="100-editable"></a>
+
+## ✏️ 100% editable
 
 Nothing customers see is locked in code. From the admin you control:
 
@@ -51,7 +53,9 @@ Changes stay in a draft until you press **Save**; then open shop tabs update wit
 
 ---
 
-## The shop
+<a id="the-shop"></a>
+
+## 🛒 The shop
 
 <table>
   <tr>
@@ -79,7 +83,9 @@ Changes stay in a draft until you press **Save**; then open shop tabs update wit
 
 ---
 
-## The admin
+<a id="the-admin"></a>
+
+## 🛠️ The admin
 
 | Area                            | What you do there                                                                                                         |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -95,7 +101,9 @@ Read the full [admin guide](docs/README.md#guides).
 
 ---
 
-## Quick start
+<a id="quick-start"></a>
+
+## 🚀 Quick start
 
 You need **[Node.js](https://nodejs.org) 20.9+**. No database to install: a temporary one is included.
 
@@ -123,7 +131,9 @@ Step by step: [Getting started](docs/getting-started.md).
 
 ---
 
-## Documentation
+<a id="documentation"></a>
+
+## 📚 Documentation
 
 | Guide                                                          | What it covers                                                         |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -142,7 +152,9 @@ Step by step: [Getting started](docs/getting-started.md).
 
 ---
 
-## Going live in short
+<a id="going-live-in-short"></a>
+
+## 🌍 Going live in short
 
 1. Create a free Postgres database at [Neon](https://neon.tech).
 2. Deploy to [Vercel](https://vercel.com), Railway, Render, Hostinger or a VPS.
@@ -155,7 +167,9 @@ Everything in detail: [Going live](docs/going-live.md).
 
 ---
 
-## Commands
+<a id="commands"></a>
+
+## ⌨️ Commands
 
 | Command                                                 | What it does                                                                                                |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -173,7 +187,9 @@ Everything in detail: [Going live](docs/going-live.md).
 
 ---
 
-## Built with
+<a id="built-with"></a>
+
+## 🧩 Built with
 
 [Next.js 16](https://nextjs.org) (App Router, React 19) · [TypeScript](https://www.typescriptlang.org) ·
 [PostgreSQL](https://www.postgresql.org) with [Drizzle ORM](https://orm.drizzle.team) ·
@@ -189,7 +205,9 @@ verified webhooks; keys are kept in environment variables or encrypted. See
 
 ---
 
-## Contributing
+<a id="contributing"></a>
+
+## 🤝 Contributing
 
 Issues and pull requests are welcome. Before opening a pull request, run:
 
@@ -201,6 +219,8 @@ Keep store-specific changes in `src/config/` and the admin, so updates merge cle
 
 ---
 
-## Licence
+<a id="licence"></a>
+
+## 📜 Licence
 
 [MIT](LICENSE): free to use, change and sell, including for commercial stores. Sample product photos are from [Unsplash](https://unsplash.com/license).
