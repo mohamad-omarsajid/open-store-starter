@@ -98,7 +98,7 @@ export function HeroSlider({ slides, autoplay = true, intervalSeconds = 6 }: { s
     <section
       aria-roledescription="carousel"
       aria-label="Featured"
-      className="relative h-[clamp(360px,52svh,600px)] overflow-hidden bg-panel"
+      className="relative mx-auto mt-[var(--sec-gap-m,0px)] h-[var(--sec-h-m,clamp(360px,52svh,600px))] max-w-[var(--sec-w,none)] overflow-hidden bg-panel sm:mt-[var(--sec-gap,0px)] sm:h-[var(--sec-h,clamp(360px,52svh,600px))]"
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       onFocusCapture={() => setHover(true)}

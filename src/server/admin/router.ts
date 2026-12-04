@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import type { ZodType } from "zod";
 import { bumpLiveVersion } from "../live";
 import { getDb } from "@/db";
@@ -36,6 +37,15 @@ export type AdminRoute = {
   handler: (ctx: AdminContext) => Promise<Response | unknown>;
 };
 
+/**
+ * Reads (GET) in one page render share one admin check; React's cache lasts a single
+ * render, and changes (POST, PATCH, …) always run the check fresh.
+ */
+const checkAdminForRead = cache(
+  (db: DB, session: Awaited<ReturnType<typeof getSessionFrom>>, sensitive?: boolean, allowWithoutTotp?: boolean, allowPasswordChange?: boolean) =>
+    checkAdmin(db, session, { sensitive, allowWithoutTotp, allowPasswordChange }),
+);
+
 function match(pattern: string, segments: string[]) {
   const parts = pattern.split("/").filter(Boolean);
   if (parts.length !== segments.length) return null;
@@ -67,7 +77,8 @@ export function createAdminHandler(routes: AdminRoute[]) {
       const db = getDb();
       const session = await getSessionFrom(req.headers);
       const opts: AdminCheckOptions = { sensitive: found?.route.sensitive, allowWithoutTotp: found?.route.allowWithoutTotp, allowPasswordChange: found?.route.allowPasswordChange };
-      const admin = await checkAdmin(db, session, opts);
+      const admin =
+        method === "GET" ? await checkAdminForRead(db, session, opts.sensitive, opts.allowWithoutTotp, opts.allowPasswordChange) : await checkAdmin(db, session, opts);
       await enforce(req, "admin", admin.user.id);
       if (!found) throw pathExists ? new AppError("method_not_allowed", "Method not allowed", 405) : notFound("No such admin endpoint");
 

@@ -114,7 +114,52 @@ export type HomeSection = {
   imageSide: "left" | "right";
   /** product rows: how many to show */
   limit: number;
+  /** size, set by dragging in /admin → Edit sections. 0 / -1 = the section's normal size */
+  /** content width in px (SECTION_FULL_WIDTH = edge to edge); 0 = normal */
+  width: number;
+  /** height in px (hero, banner, text block; tile height for category/department tiles); 0 = normal */
+  height: number;
+  /** space above the section in px; -1 = normal */
+  spaceAbove: number;
 };
+
+/** Width value meaning "edge to edge". */
+export const SECTION_FULL_WIDTH = 2560;
+export const SECTION_SIZE_LIMITS = { width: [320, SECTION_FULL_WIDTH], height: [120, 1200], spaceAbove: [0, 240] } as const;
+
+/**
+ * Each section type's normal size (what 0 / -1 mean), used by the shop and the admin's layout
+ * preview. height null = it grows with its content (product rows) and can't be dragged.
+ * For category and department tiles the height is the height of each photo tile.
+ */
+export const sectionSizeDefaults: Record<SectionType, { width: number; height: number | null; spaceAbove: number; heightLabel?: string }> = {
+  hero: { width: SECTION_FULL_WIDTH, height: 560, spaceAbove: 0 },
+  categories: { width: 1440, height: 320, spaceAbove: 56, heightLabel: "Tile height" },
+  departments: { width: 1440, height: 540, spaceAbove: 56, heightLabel: "Tile height" },
+  newIn: { width: 1440, height: null, spaceAbove: 80 },
+  banner: { width: 1440, height: 560, spaceAbove: 80 },
+  sale: { width: 1440, height: null, spaceAbove: 80 },
+  bestsellers: { width: 1440, height: null, spaceAbove: 80 },
+  text: { width: 760, height: 200, spaceAbove: 80, heightLabel: "Minimum height" },
+  featured: { width: 1440, height: null, spaceAbove: 80 },
+  recentlyViewed: { width: 1440, height: null, spaceAbove: 80 },
+};
+
+/** The CSS variables a section's wrapper sets (only for sizes the owner changed). */
+export function sectionSizeVars(s: Pick<HomeSection, "type" | "width" | "height" | "spaceAbove">): Record<string, string> {
+  const v: Record<string, string> = {};
+  const d = sectionSizeDefaults[s.type];
+  if (s.width > 0) v["--sec-w"] = s.width >= SECTION_FULL_WIDTH ? "100%" : `${s.width}px`;
+  if (s.height > 0 && d?.height !== null) {
+    v["--sec-h"] = `${s.height}px`;
+    v["--sec-h-m"] = `min(${Math.round(s.height * 0.7)}px, 85svh)`;
+  }
+  if (s.spaceAbove >= 0) {
+    v["--sec-gap"] = `${s.spaceAbove}px`;
+    v["--sec-gap-m"] = `${Math.round(s.spaceAbove * 0.7)}px`;
+  }
+  return v;
+}
 
 export type SiteConfig = {
   /** Opening animation shown when the shop loads (reload or arriving from a link). */
@@ -238,6 +283,9 @@ const section = (s: Partial<HomeSection> & Pick<HomeSection, "id" | "type">): Ho
   ctaHref: "",
   imageSide: "left",
   limit: 8,
+  width: 0,
+  height: 0,
+  spaceAbove: -1,
   ...s,
 });
 

@@ -66,6 +66,9 @@ const homeSection = z.object({
   ctaHref: href.or(z.literal("")),
   imageSide: z.enum(["left", "right"]),
   limit: z.number().int().min(1).max(48),
+  width: z.union([z.literal(0), z.number().int().min(320).max(2560)]),
+  height: z.union([z.literal(0), z.number().int().min(120).max(1200)]),
+  spaceAbove: z.number().int().min(-1).max(240),
 });
 
 export const siteSchema = z.object({

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { HomeSection, SiteConfig } from "@/config/site";
+import { sectionSizeVars, type HomeSection, type SiteConfig } from "@/config/site";
 import { deals, featured, listProducts, popular } from "@/lib/catalog";
 import { RecentlyViewed } from "@/components/recently-viewed";
 import { emptyFilters } from "@/lib/filters";
@@ -24,7 +24,14 @@ export default async function Home() {
   const sections = site.homepage.filter((s) => s.enabled);
   return (
     <>
-      {await Promise.all(sections.map((s) => <Section key={s.id} s={s} site={site} tax={tax} />))}
+      {await Promise.all(
+        sections.map((s) => (
+          // Sizes set in /admin → Edit sections reach the section as CSS variables.
+          <div key={s.id} style={sectionSizeVars(s) as React.CSSProperties}>
+            <Section s={s} site={site} tax={tax} />
+          </div>
+        )),
+      )}
     </>
   );
 }
@@ -56,6 +63,8 @@ function RowHead({ id, title, href }: { id: string; title: string; href: string 
 
 async function Section({ s, site, tax }: { s: HomeSection; site: SiteConfig; tax: Taxonomy }) {
   const hid = `sec-${s.id}`;
+  // Category / department tiles: the owner's tile height, else the normal photo shape.
+  const tile = s.height ? "h-[var(--sec-h-m)] sm:h-[var(--sec-h)]" : s.type === "categories" ? "aspect-[3/4]" : "aspect-[4/5]";
   switch (s.type) {
     case "hero":
       return <HeroSlider slides={site.hero.slides} autoplay={site.hero.autoplay} intervalSeconds={site.hero.intervalSeconds} />;
@@ -64,17 +73,17 @@ async function Section({ s, site, tax }: { s: HomeSection; site: SiteConfig; tax
       const cats = tax.categories.filter((c) => c.photo);
       if (!cats.length) return null;
       return (
-        <section aria-labelledby={hid} className="pt-14">
-          <h2 id={hid} className={s.title ? `mx-auto mb-6 max-w-[1440px] px-4 sm:px-6 ${h2}` : "sr-only"}>
+        <section aria-labelledby={hid} className="pt-[var(--sec-gap-m,56px)] sm:pt-[var(--sec-gap,56px)]">
+          <h2 id={hid} className={s.title ? `mx-auto mb-6 max-w-[var(--sec-w,1440px)] px-4 sm:px-6 ${h2}` : "sr-only"}>
             {s.title || "Shop by category"}
           </h2>
           <ul
-            className="dim-row rail flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 sm:px-6 lg:mx-auto lg:grid lg:max-w-[1440px] lg:overflow-visible lg:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]"
+            className="dim-row rail flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 sm:px-6 lg:mx-auto lg:grid lg:max-w-[var(--sec-w,1440px)] lg:overflow-visible lg:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]"
             style={{ ["--n" as string]: Math.min(cats.length, 6) }}
           >
             {cats.map((c) => (
               <li key={c.id} className="w-[42vw] shrink-0 snap-start sm:w-[30vw] lg:w-auto">
-                <Link href={`/shop?cat=${c.id}`} className="r-card group relative block aspect-[3/4] overflow-hidden bg-panel">
+                <Link href={`/shop?cat=${c.id}`} className={`r-card group relative block overflow-hidden bg-panel ${tile}`}>
                   <Image src={c.photo!} alt="" fill sizes="(max-width: 640px) 42vw, (max-width: 1024px) 30vw, 16vw" className="object-cover" />
                   <span className="shade-up absolute inset-0 opacity-70" aria-hidden />
                   <span className={`photo-text absolute inset-x-0 bottom-4 px-2 text-center text-white ${label}`}>{c.label}</span>
@@ -90,14 +99,14 @@ async function Section({ s, site, tax }: { s: HomeSection; site: SiteConfig; tax
       const depts = tax.departments.filter((d) => d.photo);
       if (!depts.length) return null;
       return (
-        <section aria-labelledby={hid} className="mx-auto max-w-[1440px] px-4 pt-14 sm:px-6">
+        <section aria-labelledby={hid} className="mx-auto max-w-[var(--sec-w,1440px)] px-4 pt-[var(--sec-gap-m,56px)] sm:px-6 sm:pt-[var(--sec-gap,56px)]">
           <h2 id={hid} className={s.title ? `mb-6 ${h2}` : "sr-only"}>
             {s.title || "Shop by department"}
           </h2>
           <ul className="dim-row grid gap-2 sm:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]" style={{ ["--n" as string]: Math.min(depts.length, 4) }}>
             {depts.map((d) => (
               <li key={d.id}>
-                <Link href={`/shop?collection=${d.id}`} className="r-card group relative block aspect-[4/5] overflow-hidden bg-panel">
+                <Link href={`/shop?collection=${d.id}`} className={`r-card group relative block overflow-hidden bg-panel ${tile}`}>
                   <Image src={d.photo!} alt="" fill sizes="(max-width: 640px) 100vw, 33vw" className="object-cover" />
                   <span className="shade-up absolute inset-0 opacity-60" aria-hidden />
                   <span className="photo-text absolute inset-x-0 bottom-6 flex flex-col items-center gap-3 text-white">
@@ -120,7 +129,7 @@ async function Section({ s, site, tax }: { s: HomeSection; site: SiteConfig; tax
       if (!tabs.length) {
         const all = (await listProducts({ ...emptyFilters, sort: "new" })).slice(0, s.limit);
         return (
-          <section aria-labelledby={hid} className="mx-auto max-w-[1440px] px-4 pt-20 sm:px-6">
+          <section aria-labelledby={hid} className="mx-auto max-w-[var(--sec-w,1440px)] px-4 pt-[var(--sec-gap-m,80px)] sm:px-6 sm:pt-[var(--sec-gap,80px)]">
             <RowHead id={hid} title={s.title || "New in"} href="/shop?sort=new" />
             <Grid products={all} />
           </section>
@@ -140,7 +149,7 @@ async function Section({ s, site, tax }: { s: HomeSection; site: SiteConfig; tax
       const fallback = s.type === "sale" ? "On sale" : s.type === "featured" ? "Featured" : "Best sellers";
       const href = s.type === "sale" ? "/shop?sale=1" : s.type === "featured" ? "/shop?featured=1" : "/shop";
       return (
-        <section aria-labelledby={hid} className="mx-auto max-w-[1440px] px-4 pt-20 sm:px-6">
+        <section aria-labelledby={hid} className="mx-auto max-w-[var(--sec-w,1440px)] px-4 pt-[var(--sec-gap-m,80px)] sm:px-6 sm:pt-[var(--sec-gap,80px)]">
           <RowHead id={hid} title={s.title || fallback} href={href} />
           <Grid products={products} />
         </section>
@@ -149,9 +158,14 @@ async function Section({ s, site, tax }: { s: HomeSection; site: SiteConfig; tax
 
     case "banner":
       return (
-        <section aria-labelledby={hid} className="mx-auto mt-20 grid max-w-[1440px] items-stretch bg-panel sm:grid-cols-2">
+        <section
+          aria-labelledby={hid}
+          className={`mx-auto mt-[var(--sec-gap-m,80px)] grid max-w-[var(--sec-w,1440px)] items-stretch bg-panel sm:mt-[var(--sec-gap,80px)] sm:grid-cols-2 ${s.height ? "sm:min-h-[var(--sec-h)]" : ""}`}
+        >
           {s.image ? (
-            <div className={`relative aspect-[4/5] sm:aspect-auto sm:min-h-[560px] ${s.imageSide === "right" ? "sm:order-2" : ""}`}>
+            <div
+              className={`relative ${s.height ? "h-[var(--sec-h-m)] sm:h-auto" : "aspect-[4/5] sm:aspect-auto sm:min-h-[560px]"} ${s.imageSide === "right" ? "sm:order-2" : ""}`}
+            >
               <Image src={s.image} alt={s.imageAlt} fill sizes="(max-width: 640px) 100vw, 50vw" className="object-cover" />
             </div>
           ) : null}
@@ -172,7 +186,12 @@ async function Section({ s, site, tax }: { s: HomeSection; site: SiteConfig; tax
 
     case "text":
       return (
-        <section aria-labelledby={hid} className="mx-auto max-w-[760px] px-4 pt-20 text-center sm:px-6">
+        <section
+          aria-labelledby={hid}
+          className={`mx-auto max-w-[var(--sec-w,760px)] px-4 pt-[var(--sec-gap-m,80px)] text-center sm:px-6 sm:pt-[var(--sec-gap,80px)] ${
+            s.height ? "flex min-h-[var(--sec-h-m)] flex-col items-center justify-center sm:min-h-[var(--sec-h)]" : ""
+          }`}
+        >
           {s.eyebrow ? <p className={`text-ink/55 ${label}`}>{s.eyebrow}</p> : null}
           <h2 id={hid} className={`mt-2 ${h2}`}>
             {s.title}

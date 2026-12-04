@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { headers as nextHeaders } from "next/headers";
 import { connection } from "next/server";
 import { eq } from "drizzle-orm";
@@ -26,7 +27,17 @@ export type CurrentSession = {
 /** Reads the session from request headers. Returns null for guests. */
 export async function getSessionFrom(headers: Headers): Promise<CurrentSession | null> {
   if (!hasDatabase()) return null;
-  const res = await getAuth().api.getSession({ headers });
+  const cookie = headers.get("cookie");
+  return cookie ? sessionForCookie(cookie) : null;
+}
+
+/**
+ * One lookup per page render: an admin page loads several things through the admin
+ * router, and each one used to look the session up again (~0.3 s each). React's cache
+ * lasts for a single server render only, so a sign-out or block applies on the next request.
+ */
+const sessionForCookie = cache(async (cookie: string): Promise<CurrentSession | null> => {
+  const res = await getAuth().api.getSession({ headers: new Headers({ cookie }) });
   if (!res) return null;
   // Role and block flag come from the database on every call (no cookie cache).
   const u = await getDb().query.user.findFirst({ where: eq(s.user.id, res.user.id) });
@@ -43,7 +54,7 @@ export async function getSessionFrom(headers: Headers): Promise<CurrentSession |
     },
     session: { id: res.session.id, createdAt: new Date(res.session.createdAt), expiresAt: new Date(res.session.expiresAt) },
   };
-}
+});
 
 /** For Server Components and Server Actions (reads next/headers; render inside <Suspense>). */
 export async function getCurrentSession(): Promise<CurrentSession | null> {

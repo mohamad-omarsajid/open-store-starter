@@ -23,7 +23,7 @@ export function ProductTabs({
   if (!current) return null;
 
   return (
-    <section aria-labelledby={id} className="mx-auto max-w-[1440px] px-4 pt-20 sm:px-6">
+    <section aria-labelledby={id} className="mx-auto max-w-[var(--sec-w,1440px)] px-4 pt-[var(--sec-gap-m,80px)] sm:px-6 sm:pt-[var(--sec-gap,80px)]">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <h2 id={id} className="font-display text-[clamp(1.6rem,3vw,2.25rem)] font-semibold tracking-[-0.02em]">
           {title}

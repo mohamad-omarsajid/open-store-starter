@@ -9,6 +9,7 @@ import { ImageField } from "../image-field";
 import { Panel, btn, input } from "../ui";
 import { TaxonomyEditor } from "../taxonomy-editor";
 import { MoveButtons, TextInput, move } from "./fields";
+import { LayoutPreview, SectionResizer, SizeFields } from "./section-sizer";
 import { PageProblems, ResetPart, useSite } from "./provider";
 import { LIMITS, newId } from "./validate";
 
@@ -36,6 +37,9 @@ function blankSection(type: HomeSection["type"]): HomeSection {
     ctaHref: "",
     imageSide: "left",
     limit: base?.limit ?? 8,
+    width: 0,
+    height: 0,
+    spaceAbove: -1,
   };
 }
 
@@ -51,6 +55,16 @@ export function HomeEditor() {
   return (
     <div className="space-y-6">
       <PageProblems page="home" />
+      <Panel title="Layout: drag to resize">
+        <LayoutPreview
+          draft={draft}
+          setSection={setSection}
+          onOpen={(id) => {
+            setOpen(id);
+            requestAnimationFrame(() => document.getElementById(`section-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+          }}
+        />
+      </Panel>
       <Panel title="Sections, top to bottom" action={<ResetPart part="homepage" label="Home page sections" />}>
         <p className="-mt-2 mb-4 text-[15px] text-ink/70">
           Switch sections on or off, change their order, or open one to edit it. Built-in sections can be hidden but not deleted.
@@ -59,7 +73,7 @@ export function HomeEditor() {
           {list.map((s, i) => {
             const isOpen = open === s.id;
             return (
-              <li key={s.id} className={`rounded-2xl border-2 ${isOpen ? "border-ink" : "border-line"} bg-white`}>
+              <li key={s.id} id={`section-${s.id}`} className={`scroll-mt-4 rounded-2xl border-2 ${isOpen ? "border-ink" : "border-line"} bg-white`}>
                 <div className="flex flex-wrap items-center gap-3 p-3 sm:p-4">
                   <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface text-sm font-bold">
                     {i + 1}
@@ -89,6 +103,9 @@ export function HomeEditor() {
                 {isOpen ? (
                   <div className="animate-fade border-t border-line p-3 sm:p-4">
                     <SectionForm s={s} index={i} set={(patch) => setSection(s.id, patch)} />
+                    <div className="mt-4">
+                      <SizeFields s={s} set={(patch) => setSection(s.id, patch)} />
+                    </div>
                     <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
                       {duplicable.includes(s.type) && list.length < LIMITS.sections ? (
                         <button
@@ -296,6 +313,10 @@ function HeroForm() {
   const setHero = (patch: Partial<SiteConfig["hero"]>) => update((d) => ({ ...d, hero: { ...d.hero, ...patch } }));
   const setSlide = (id: string, patch: Partial<HeroSlide>) => setHero({ slides: h.slides.map((x) => (x.id === id ? { ...x, ...patch } : x)) });
   const [open, setOpen] = useState<string | null>(h.slides[0]?.id ?? null);
+  // The hero section's size (the same one the layout preview and Size fields change).
+  const heroSection = draft.homepage.find((x) => x.type === "hero");
+  const setHeroSize = (patch: Partial<HomeSection>) =>
+    update((d) => ({ ...d, homepage: d.homepage.map((x) => (x.type === "hero" ? { ...x, ...patch } : x)) }));
 
   return (
     <div className="space-y-5">
@@ -446,8 +467,12 @@ function HeroForm() {
                       ))}
                     </div>
                   </fieldset>
-                  {sl.image ? (
-                    <div className="relative aspect-[16/9] overflow-hidden rounded-xl" aria-label="Slide preview">
+                  {sl.image && heroSection ? (
+                    <div>
+                      <p className="mb-1 text-sm font-semibold">Hero size</p>
+                      <p className="mb-2 text-sm text-ink/60">Drag the left or right edge to change the width and the bottom edge to change the height. Double-click an edge to go back to normal.</p>
+                      <SectionResizer s={heroSection} set={setHeroSize}>
+                        <>
                       {/* eslint-disable-next-line @next/next/no-img-element -- slide preview */}
                       <img src={sl.image} alt="" className="h-full w-full object-cover" style={{ objectPosition: sl.focus }} />
                       {sl.video && sl.video !== "https://" ? (
@@ -459,6 +484,24 @@ function HeroForm() {
                         <p className="text-lg font-bold">{sl.title}</p>
                         <p className="text-sm">{sl.subtitle}</p>
                       </div>
+                    </>
+                      </SectionResizer>
+                    </div>
+                  ) : sl.image ? (
+                    <div className="relative aspect-[16/9] overflow-hidden rounded-xl" aria-label="Slide preview">
+                      <>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- slide preview */}
+                      <img src={sl.image} alt="" className="h-full w-full object-cover" style={{ objectPosition: sl.focus }} />
+                      {sl.video && sl.video !== "https://" ? (
+                        <video src={sl.video} muted loop playsInline autoPlay aria-hidden className="absolute inset-0 h-full w-full object-cover" />
+                      ) : null}
+                      <div
+                        className={`absolute inset-x-0 bottom-0 p-3 ${sl.textColor === "light" ? "bg-gradient-to-t from-black/50 text-white" : "bg-gradient-to-t from-white/60 text-black"}`}
+                      >
+                        <p className="text-lg font-bold">{sl.title}</p>
+                        <p className="text-sm">{sl.subtitle}</p>
+                      </div>
+                    </>
                     </div>
                   ) : null}
                 </div>
