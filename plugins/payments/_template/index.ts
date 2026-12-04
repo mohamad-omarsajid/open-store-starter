@@ -1,5 +1,5 @@
 /**
- * Template for a new payment gateway (e.g. JazzCash, Easypaisa).
+ * Template for a new payment gateway.
  * Copy this folder to plugins/payments/<your-id>/, fill in the TODOs,
  * then add one line to src/server/payments/plugins.ts. See README.md here.
  */

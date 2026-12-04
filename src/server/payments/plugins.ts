@@ -1,7 +1,6 @@
 import type { PaymentPlugin } from "./types";
 import stripe from "../../../plugins/payments/stripe";
 import paypal from "../../../plugins/payments/paypal";
-import jazzcash from "../../../plugins/payments/jazzcash";
 import cod from "../../../plugins/payments/cod";
 import { isManualId, manualPlugin } from "./manual";
 
@@ -11,7 +10,7 @@ import { isManualId, manualPlugin } from "./manual";
  * Owner-defined offline methods ("manual:<slug>", see ./manual.ts) are not listed
  * here: they live in the database and getPlugin() builds their plugin on demand.
  */
-export const paymentPlugins: PaymentPlugin[] = [stripe, paypal, jazzcash, cod];
+export const paymentPlugins: PaymentPlugin[] = [stripe, paypal, cod];
 
 /** A built-in (code) plugin only: what /admin > Payments configures with keys. */
 export function getBuiltinPlugin(id: string): PaymentPlugin | undefined {

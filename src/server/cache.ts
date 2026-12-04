@@ -6,13 +6,14 @@ export const CATALOG_TAG = "catalog";
 export const productTag = (slug: string) => `product:${slug}`;
 
 /**
- * Marks cached catalog data stale after a write (stock, price, product edits).
+ * Expires cached catalog data after a write (stock, price, product edits): the next
+ * request (including an open shop page refreshing itself, see components/live-refresh) is fresh.
  * Safe to call outside a request (scripts, tests): it just does nothing there.
  */
 export function invalidateCatalog(...slugs: string[]) {
   try {
-    revalidateTag(CATALOG_TAG, "max");
-    for (const slug of slugs) revalidateTag(productTag(slug), "max");
+    revalidateTag(CATALOG_TAG, { expire: 0 });
+    for (const slug of slugs) revalidateTag(productTag(slug), { expire: 0 });
   } catch {
     /* not inside a Next.js request */
   }

@@ -253,11 +253,11 @@ Work through these once, in this order:
 - **Payments**: each method shows **Connected** or **Not connected**.
   - **Stripe** (cards, international) and **PayPal**: paste the keys from their dashboards here, switch on.
     See "Connecting services" in [README.md](README.md#connecting-services) for the webhook steps.
-  - **JazzCash** (Pakistan, PKR): merchant ID, password and integrity salt from the JazzCash merchant
-    portal. Use **sandbox** while testing.
   - **Cash on delivery**: on by default; set the countries and the maximum order value.
-  - **Manual methods** (bank transfer, EasyPaisa or wallet transfer…): add a name and the instructions the
-    customer sees at checkout. You mark these orders paid yourself once the money arrives.
+  - **Custom payment methods** (EasyPaisa, JazzCash, bank transfer, any local method): add as many as you
+    like, each with a name, the instructions the customer sees at checkout (for example your account
+    number), and optionally the countries it's offered in. You mark these orders paid yourself once the
+    money arrives.
 
 ### Settings
 - **General**: contact details and currencies.

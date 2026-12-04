@@ -173,7 +173,7 @@ export function submitMaintenance(input: { enabled: boolean; message: string }, 
 
 export function submitPaymentProvider(input: { id: string; enabled: boolean; values: Record<string, unknown> }, code: string | undefined, mode: Mode) {
   if (mode !== "live") return notWired(true, code);
-  const names: Record<string, string> = { cod: "Cash on delivery", paypal: "PayPal", stripe: "Stripe", jazzcash: "JazzCash" };
+  const names: Record<string, string> = { cod: "Cash on delivery", paypal: "PayPal", stripe: "Stripe" };
   return live(adminSavePaymentProvider(input.id, { enabled: input.enabled, values: input.values }, code), `${names[input.id] ?? input.id} settings saved.`);
 }
 

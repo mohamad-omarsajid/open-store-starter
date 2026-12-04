@@ -23,8 +23,7 @@ async function Payments() {
   if (!allowed(ctx)) return null;
   const { providers, manual } = await loadPayments(ctx);
   const on = [...providers.filter((p) => p.connected).map((p) => p.name), ...manual.filter((m) => m.enabled).map((m) => m.name)];
-  const international = providers.filter((p) => p.kind === "online" && p.id !== "jazzcash");
-  const pakistan = providers.filter((p) => p.id === "jazzcash");
+  const online = providers.filter((p) => p.kind === "online");
   const offline = providers.filter((p) => p.kind === "offline");
   const group = (title: string, lead: string, list: typeof providers) =>
     list.length ? (
@@ -46,8 +45,7 @@ async function Payments() {
         lead={`${on.length ? `Customers can pay by ${on.join(", ")}.` : "No payment method is connected, so nobody can check out."} Connect an account by switching it on and pasting its keys. Saved keys are never shown again: only their last 4 characters.`}
       />
       <div className="space-y-8">
-        {group("International", "Cards and PayPal for customers anywhere.", international)}
-        {group("Pakistan", "JazzCash wallet and cards, charged in PKR.", pakistan)}
+        {group("Online payments", "Cards (Stripe) and PayPal: customers pay on the spot and the order is marked paid automatically.", online)}
         {group("Pay on delivery", "No account needed: you collect the money yourself.", offline)}
         <ManualMethods methods={manual} />
       </div>

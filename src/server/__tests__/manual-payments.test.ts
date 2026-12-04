@@ -141,7 +141,7 @@ describe("manual method ids fit the checkout request schema", () => {
       const m = await createManualMethod(db, { name: "A very long payment method name that goes on and on", instructions: "x" });
       expect(m.id.length).toBeLessThanOrEqual(40);
       expect(isManualId(m.id)).toBe(true);
-      for (const paymentMethod of [m.id, "jazzcash"]) {
+      for (const paymentMethod of [m.id, "paypal"]) {
         const r = placeOrderSchema.safeParse({ shippingRateId: "r1", paymentMethod, idempotencyKey: "k".repeat(20) });
         expect(r.success).toBe(true);
       }

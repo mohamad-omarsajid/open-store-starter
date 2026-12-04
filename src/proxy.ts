@@ -42,7 +42,7 @@ function csp() {
     "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self' https://checkout.stripe.com https://*.paypal.com https://accounts.google.com https://sandbox.jazzcash.com.pk https://payments.jazzcash.com.pk",
+    "form-action 'self' https://checkout.stripe.com https://*.paypal.com https://accounts.google.com",
     "frame-ancestors 'none'",
     ...(isDev ? [] : ["upgrade-insecure-requests"]),
   ].join("; ");
@@ -64,7 +64,7 @@ function secure(res: NextResponse) {
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const CSRF_EXEMPT = ["/api/webhooks/", "/api/auth/", "/api/cron/"];
 /** Exact paths a payment gateway posts to from the buyer's browser (verified by the gateway's signature). */
-const CSRF_EXEMPT_EXACT = new Set(["/api/payments/jazzcash/return"]);
+const CSRF_EXEMPT_EXACT = new Set<string>([]);
 
 function sameOrigin(req: NextRequest) {
   const origin = req.headers.get("origin") ?? req.headers.get("referer");

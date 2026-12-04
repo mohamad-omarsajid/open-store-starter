@@ -486,18 +486,18 @@ const toCountries = (v: string) =>
     .filter(Boolean);
 
 /**
- * Offline methods the owner defines (bank transfer, EasyPaisa / JazzCash wallet transfer...).
+ * Payment methods the owner defines (bank transfer, EasyPaisa, JazzCash, any wallet or local method).
  * Shown at checkout with their instructions; orders stay Unpaid until marked paid, like cash on delivery.
  */
 export function ManualMethods({ methods }: { methods: ManualMethodView[] }) {
   return (
     <section aria-labelledby="manual-h" className="rounded-[24px] bg-white p-5 sm:p-6">
       <h2 id="manual-h" className="font-display text-xl font-bold tracking-[-0.02em]">
-        Other ways to pay
+        Custom payment methods
       </h2>
       <p className="mt-1 text-[15px] text-ink/70">
-        Add your own payment options, such as a bank transfer or sending money to your EasyPaisa or JazzCash wallet. Customers see the instructions at checkout and on
-        their order page. Their orders stay unpaid until you mark them paid on the order page.
+        Add any other way to pay: EasyPaisa, JazzCash, a bank transfer, or any local method. Give it a name and tell customers how to pay (for example your account
+        number). They see the instructions at checkout and on their order page. Their orders stay unpaid until you mark them paid on the order page.
       </p>
       <div className="mt-4 space-y-4">
         {methods.map((m) => (
@@ -544,7 +544,7 @@ function ManualMethodForm({ method }: { method?: ManualMethodView }) {
         <p className="font-semibold">New payment method</p>
       )}
       <div className="mt-3 grid gap-4 sm:grid-cols-2">
-        <Field label="Name shown at checkout" error={errors.name} hint="e.g. Bank transfer, EasyPaisa">
+        <Field label="Name shown at checkout" error={errors.name} hint="e.g. EasyPaisa, JazzCash, Bank transfer">
           {(a) => <input {...a} value={d.name} maxLength={60} onChange={(e) => set("name", e.target.value)} className={input} />}
         </Field>
         <Field label="Only for these countries" error={errors.countries} hint="Two-letter codes, e.g. PK. Empty = everywhere you ship.">

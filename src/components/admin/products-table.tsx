@@ -93,7 +93,10 @@ export function ProductsTable({ rows, initialQuery, initialLowOnly }: Props) {
                   <th scope="col" className="px-3 py-3 font-semibold">Variants</th>
                   <th scope="col" className="px-3 py-3 font-semibold">Price</th>
                   <th scope="col" className="px-3 py-3 font-semibold">Featured</th>
-                  <th scope="col" className="px-5 py-3 text-right font-semibold">Stock</th>
+                  <th scope="col" className="px-3 py-3 text-right font-semibold">Stock</th>
+                  <th scope="col" className="py-3 pl-2 pr-5">
+                    <span className="sr-only">Edit</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -118,8 +121,11 @@ export function ProductsTable({ rows, initialQuery, initialLowOnly }: Props) {
                     <td className="px-3 py-3 text-ink/75">{r.variants.length === 1 ? "1 variant" : `${r.variants.length} ${r.optionName.toLowerCase()}s`}</td>
                     <td className="whitespace-nowrap px-3 py-3 tabular-nums">{priceRange(r)}</td>
                     <td className="px-3 py-3">{r.featured ? <FeaturedBadge /> : <span className="sr-only">No</span>}</td>
-                    <td className="px-5 py-3 text-right">
+                    <td className="px-3 py-3 text-right">
                       <StockCell r={r} />
+                    </td>
+                    <td className="py-3 pl-2 pr-5 text-right">
+                      <EditLink id={r.id} name={r.name} />
                     </td>
                   </tr>
                 ))}
@@ -149,6 +155,7 @@ export function ProductsTable({ rows, initialQuery, initialLowOnly }: Props) {
                       {r.featured ? <FeaturedBadge /> : null}
                     </div>
                   </div>
+                  <EditLink id={r.id} name={r.name} className="self-start" />
                 </li>
               ))}
             </ul>
@@ -358,6 +365,18 @@ function csvCell(v: string | number) {
 }
 
 /** Live mode: the backend builds the full export (same columns the importer reads). */
+/** Opens the product's edit page. */
+function EditLink({ id, name, className = "" }: { id: string; name: string; className?: string }) {
+  return (
+    <Link href={`/admin/products/${id}`} className={`${btn.small} inline-flex shrink-0 items-center gap-1.5 ${className}`} aria-label={`Edit ${name}`}>
+      <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden>
+        <path d="M13.6 3.4l3 3L7 16H4v-3l9.6-9.6z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+      </svg>
+      Edit
+    </Link>
+  );
+}
+
 function downloadUrl(href: string) {
   const link = document.createElement("a");
   link.href = href;

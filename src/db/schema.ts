@@ -809,3 +809,12 @@ export const pages = pgTable(
   },
   (t) => [index("pages_published_idx").on(t.published, t.sort)],
 );
+
+/**
+ * When the shop last changed through the admin (one row, id "store"). Open shop pages
+ * check it every few seconds and refresh themselves when it moves (see /api/live).
+ */
+export const liveVersion = pgTable("live_version", {
+  id: text("id").primaryKey(),
+  changedAt: timestamp("changed_at", { withTimezone: true }).notNull().defaultNow(),
+});

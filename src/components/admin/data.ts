@@ -776,7 +776,7 @@ export type PaymentProviderView = Omit<PreviewProvider, "id"> & {
 };
 export type ManualMethodView = { id: string; name: string; instructions: string; countries: string[]; enabled: boolean };
 
-/** Gateways (Stripe, PayPal, JazzCash, cash on delivery) plus the owner's manual methods. */
+/** Gateways (Stripe, PayPal, cash on delivery) plus the owner's custom methods. */
 export async function loadPayments(ctx: Ctx): Promise<{ providers: PaymentProviderView[]; manual: ManualMethodView[] }> {
   if (ctx.mode === "preview") {
     const providers = paymentPlugins.map((plugin): PaymentProviderView => {

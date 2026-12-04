@@ -1,5 +1,6 @@
 import "server-only";
 import type { ZodType } from "zod";
+import { bumpLiveVersion } from "../live";
 import { getDb } from "@/db";
 import type { DB } from "@/db/types";
 import { checkAdmin, type AdminCheckOptions } from "../auth/admin";
@@ -83,6 +84,8 @@ export function createAdminHandler(routes: AdminRoute[]) {
           audit(db, { actorUserId: admin.user.id, actorEmail: admin.user.email, action, entity, entityId: entityId ?? null, data, ip }),
       };
       const result = await found.route.handler(ctx);
+      // Any successful change: open shop pages pick it up within seconds (see /api/live).
+      if (method !== "GET" && method !== "HEAD") await bumpLiveVersion(db).catch(() => {});
       if (result instanceof Response) {
         result.headers.set("cache-control", "no-store");
         return result;

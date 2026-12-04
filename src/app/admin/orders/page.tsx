@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Orders" };
 
 const statuses: OrderStatus[] = ["placed", "confirmed", "packed", "shipped", "delivered", "cancelled", "refunded"];
 const payments = ["failed", "unpaid", "paid", "refunded"] as const;
-const providers = ["stripe", "paypal", "jazzcash", "cod"] as const;
+const providers = ["stripe", "paypal", "cod"] as const;
 const NEEDS_ACTION: OrderStatus[] = ["placed", "confirmed", "packed"];
 
 /** status = one or more statuses (comma list in the URL), as the backend list accepts. */

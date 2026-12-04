@@ -8,6 +8,7 @@ import { SiteProvider } from "@/components/site-context";
 import { ColorModeGate, ThemeStyle } from "@/components/theme-style";
 import { Intro } from "@/components/intro";
 import { IntroGate } from "@/components/intro-gate";
+import { LiveRefresh } from "@/components/live-refresh";
 import { loadSite, loadTaxonomy } from "@/components/site-data";
 
 /** Title, description, favicon and share image all come from /admin → Appearance. */
@@ -43,6 +44,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
           <Footer />
           <Toaster />
           <CookieConsent />
+          <LiveRefresh />
         </div>
       </StoreProvider>
     </SiteProvider>
