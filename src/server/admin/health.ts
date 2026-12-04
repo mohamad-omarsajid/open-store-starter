@@ -49,7 +49,7 @@ export async function healthCheck(db: DB) {
   for (const p of enabled)
     add(`payment_${p.id}`, p.missing.length === 0, "danger", `${p.name} has all its keys${p.missing.length ? ` (missing: ${p.missing.join(", ")})` : ""}`);
 
-  add("backups", true, "info", "Neon keeps point-in-time history; also schedule a daily pg_dump (see BACKEND.md)");
+  add("backups", true, "info", "Neon keeps point-in-time history; also schedule a daily pg_dump (see docs/BACKEND.md)");
   return { version: pkg.version, checks, ok: checks.every((c) => c.ok || c.level === "info") };
 }
 

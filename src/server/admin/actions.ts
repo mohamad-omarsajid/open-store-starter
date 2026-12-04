@@ -301,7 +301,7 @@ export async function adminResetSitePart(part: "intro" | "brand" | "theme" | "an
 
 /**
  * Any other admin endpoint (coupons, reviews, shipping, tax, categories, attributes...),
- * same paths as /api/admin/* in BACKEND.md. Example:
+ * same paths as /api/admin/* in docs/BACKEND.md. Example:
  *   adminRequest("POST", "coupons", { code: "SPRING", type: "percent", value: 15 })
  */
 export async function adminRequest(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: unknown, code?: string) {

@@ -148,7 +148,7 @@ Step by step: [Getting started](docs/getting-started.md).
 | [9. Going live](docs/going-live.md)                            | Database, hosting, environment variables, services, checklist          |
 | [10. How it works](docs/how-it-works.md)                       | Drafts, saving, orders, security, the code                             |
 | [11. Problems and fixes](docs/troubleshooting.md)              | Common problems and solutions                                          |
-| [BACKEND.md](BACKEND.md)                                       | Developer reference: server functions, routes, rules                   |
+| [BACKEND.md](docs/BACKEND.md)                                  | Developer reference: server functions, routes, rules                   |
 
 ---
 

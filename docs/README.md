@@ -24,7 +24,7 @@ topic if you know what you're looking for.
 | **[11. Problems and fixes](troubleshooting.md)**              | Common problems and how to solve them                                                         |
 
 For developers: the server functions, routes and business rules are listed in
-[BACKEND.md](../BACKEND.md).
+[BACKEND.md](BACKEND.md).
 
 ## Words used in these guides
 

@@ -134,7 +134,7 @@ plugins/payments/   Stripe, PayPal, cash on delivery, and a template for adding 
 scripts/            setup, the temporary database, backups, admin password reset
 ```
 
-- **Developer reference**: every server function, route and rule is in [BACKEND.md](../BACKEND.md).
+- **Developer reference**: every server function, route and rule is in [BACKEND.md](BACKEND.md).
 - **Add a payment gateway**: copy `plugins/payments/_template` (see its README).
 - **Change the database**: edit `src/db/schema.ts`, run `npm run db:generate`, then `npm run db:migrate`.
 

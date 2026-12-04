@@ -87,7 +87,7 @@ export function clientIp(req: Request) {
 
 export function requireDatabase() {
   if (!hasDatabase()) {
-    throw new AppError("not_configured", "The store database isn't set up yet (DATABASE_URL). See BACKEND.md.", 503);
+    throw new AppError("not_configured", "The store database isn't set up yet (DATABASE_URL). See docs/BACKEND.md.", 503);
   }
 }
 

@@ -2,7 +2,7 @@ import { createAdminHandler } from "@/server/admin/router";
 import { adminRoutes } from "@/server/admin/routes";
 
 /**
- * All admin APIs: /api/admin/<module>/... (see BACKEND.md for the full list).
+ * All admin APIs: /api/admin/<module>/... (see docs/BACKEND.md for the full list).
  * Every request is checked on the server (session + ADMIN_EMAIL + admin role +
  * Google account + 2FA) before any route runs.
  */

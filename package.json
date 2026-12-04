@@ -49,5 +49,11 @@
     "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.1.2"
+  },
+  "prettier": {
+    "printWidth": 160,
+    "singleQuote": false,
+    "trailingComma": "all",
+    "semi": true
   }
 }
