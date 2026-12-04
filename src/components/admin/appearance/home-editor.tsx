@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { sectionTypes, siteDefaults, type HeroSlide, type HomeSection, type SiteConfig } from "@/config/site";
 import { ConfirmButton } from "../confirm";
 import { Field, Toggle } from "../form-kit";
@@ -9,15 +9,18 @@ import { ImageField } from "../image-field";
 import { Panel, btn, input } from "../ui";
 import { TaxonomyEditor } from "../taxonomy-editor";
 import { MoveButtons, TextInput, move } from "./fields";
-import { LayoutPreview, SectionResizer, SizeFields } from "./section-sizer";
+import { SectionResizer, SizeEditor } from "./section-sizer";
 import { PageProblems, ResetPart, useSite } from "./provider";
 import { LIMITS, newId } from "./validate";
+import { sized } from "@/lib/image-loader";
 
 /** Videos offered in the menu besides "your own link" (none ship with the store). */
 const builtInVideos: { src: string; poster: string; label: string }[] = [];
 
 const typeLabel = (t: HomeSection["type"]) => sectionTypes.find((s) => s.type === t)?.label ?? t;
 const typeNote = (t: HomeSection["type"]) => sectionTypes.find((s) => s.type === t)?.note ?? "";
+/** Only a finished video link plays in the preview (not every half-typed URL while typing). */
+const playableVideo = (v: string) => /^(https:\/\/[^\s]+|\/[^\s]+)\.(mp4|webm)(\?[^\s]*)?$/i.test(v);
 const builtIn = new Set(siteDefaults.homepage.map((s) => s.id));
 const duplicable: HomeSection["type"][] = ["banner", "text", "newIn", "sale", "bestsellers", "featured"];
 const productRows: HomeSection["type"][] = ["newIn", "sale", "bestsellers", "featured", "recentlyViewed"];
@@ -46,25 +49,20 @@ function blankSection(type: HomeSection["type"]): HomeSection {
 export function HomeEditor() {
   const { draft, update } = useSite();
   const [open, setOpen] = useState<string | null>(null);
+  /** The section whose size panel is open (separate from its Edit panel). */
+  const [sizing, setSizing] = useState<string | null>(null);
   const [adding, setAdding] = useState<HomeSection["type"] | "">("");
   const list = draft.homepage;
   const setList = (fn: (l: HomeSection[]) => HomeSection[]) => update((d) => ({ ...d, homepage: fn(d.homepage) }));
-  const setSection = (id: string, patch: Partial<HomeSection>) => setList((l) => l.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+  const setSection = useCallback(
+    (id: string, patch: Partial<HomeSection>) => update((d) => ({ ...d, homepage: d.homepage.map((s) => (s.id === id ? { ...s, ...patch } : s)) })),
+    [update],
+  );
   const hasHero = list.some((s) => s.type === "hero");
 
   return (
     <div className="space-y-6">
       <PageProblems page="home" />
-      <Panel title="Layout: drag to resize">
-        <LayoutPreview
-          draft={draft}
-          setSection={setSection}
-          onOpen={(id) => {
-            setOpen(id);
-            requestAnimationFrame(() => document.getElementById(`section-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
-          }}
-        />
-      </Panel>
       <Panel title="Sections, top to bottom" action={<ResetPart part="homepage" label="Home page sections" />}>
         <p className="-mt-2 mb-4 text-[15px] text-ink/70">
           Switch sections on or off, change their order, or open one to edit it. Built-in sections can be hidden but not deleted.
@@ -72,8 +70,13 @@ export function HomeEditor() {
         <ol className="space-y-3">
           {list.map((s, i) => {
             const isOpen = open === s.id;
+            const isSizing = sizing === s.id;
             return (
-              <li key={s.id} id={`section-${s.id}`} className={`scroll-mt-4 rounded-2xl border-2 ${isOpen ? "border-ink" : "border-line"} bg-white`}>
+              <li
+                key={s.id}
+                id={`section-${s.id}`}
+                className={`scroll-mt-4 rounded-2xl border-2 ${isOpen || isSizing ? "border-ink" : "border-line"} bg-white`}
+              >
                 <div className="flex flex-wrap items-center gap-3 p-3 sm:p-4">
                   <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface text-sm font-bold">
                     {i + 1}
@@ -96,16 +99,41 @@ export function HomeEditor() {
                     Show
                   </label>
                   <MoveButtons index={i} length={list.length} onMove={(f, t) => setList((l) => move(l, f, t))} what={s.title || typeLabel(s.type)} />
-                  <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : s.id)} className={btn.small}>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => {
+                      setOpen(isOpen ? null : s.id);
+                      setSizing(null);
+                    }}
+                    className={btn.small}
+                  >
                     {isOpen ? "Close" : "Edit"}
                   </button>
+                  <button
+                    type="button"
+                    aria-expanded={isSizing}
+                    onClick={() => {
+                      setSizing(isSizing ? null : s.id);
+                      setOpen(null);
+                    }}
+                    className={btn.small}
+                  >
+                    {isSizing ? "Close size" : "Edit size"}
+                  </button>
                 </div>
+                {isSizing ? (
+                  <div className="animate-fade border-t border-line p-3 sm:p-4">
+                    <SizeEditor
+                      s={s}
+                      photo={s.type === "hero" ? (draft.hero.slides[0]?.image ?? null) : s.type === "banner" ? s.image : null}
+                      set={(patch) => setSection(s.id, patch)}
+                    />
+                  </div>
+                ) : null}
                 {isOpen ? (
                   <div className="animate-fade border-t border-line p-3 sm:p-4">
                     <SectionForm s={s} index={i} set={(patch) => setSection(s.id, patch)} />
-                    <div className="mt-4">
-                      <SizeFields s={s} set={(patch) => setSection(s.id, patch)} />
-                    </div>
                     <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
                       {duplicable.includes(s.type) && list.length < LIMITS.sections ? (
                         <button
@@ -311,12 +339,13 @@ function HeroForm() {
   const { draft, update, errorFor } = useSite();
   const h = draft.hero;
   const setHero = (patch: Partial<SiteConfig["hero"]>) => update((d) => ({ ...d, hero: { ...d.hero, ...patch } }));
-  const setSlide = (id: string, patch: Partial<HeroSlide>) => setHero({ slides: h.slides.map((x) => (x.id === id ? { ...x, ...patch } : x)) });
+  // Reads the latest draft (not this render's copy), so quick edits never overwrite each other.
+  const setSlide = (id: string, patch: Partial<HeroSlide>) =>
+    update((d) => ({ ...d, hero: { ...d.hero, slides: d.hero.slides.map((x) => (x.id === id ? { ...x, ...patch } : x)) } }));
   const [open, setOpen] = useState<string | null>(h.slides[0]?.id ?? null);
   // The hero section's size (the same one the layout preview and Size fields change).
   const heroSection = draft.homepage.find((x) => x.type === "hero");
-  const setHeroSize = (patch: Partial<HomeSection>) =>
-    update((d) => ({ ...d, homepage: d.homepage.map((x) => (x.type === "hero" ? { ...x, ...patch } : x)) }));
+  const setHeroSize = (patch: Partial<HomeSection>) => update((d) => ({ ...d, homepage: d.homepage.map((x) => (x.type === "hero" ? { ...x, ...patch } : x)) }));
 
   return (
     <div className="space-y-5">
@@ -350,7 +379,7 @@ function HeroForm() {
             <div className="flex flex-wrap items-center gap-3 p-3">
               {sl.image ? (
                 // eslint-disable-next-line @next/next/no-img-element -- slide thumbnail
-                <img src={sl.image} alt="" className="h-12 w-20 shrink-0 rounded-lg object-cover" style={{ objectPosition: sl.focus }} />
+                <img src={sized(sl.image, 160)} alt="" className="h-12 w-20 shrink-0 rounded-lg object-cover" style={{ objectPosition: sl.focus }} />
               ) : (
                 <span className="h-12 w-20 shrink-0 rounded-lg bg-line" aria-hidden />
               )}
@@ -470,38 +499,58 @@ function HeroForm() {
                   {sl.image && heroSection ? (
                     <div>
                       <p className="mb-1 text-sm font-semibold">Hero size</p>
-                      <p className="mb-2 text-sm text-ink/60">Drag the left or right edge to change the width and the bottom edge to change the height. Double-click an edge to go back to normal.</p>
+                      <p className="mb-2 text-sm text-ink/60">
+                        Drag the left or right edge to change the width and the bottom edge to change the height. Double-click an edge to go back to normal.
+                      </p>
                       <SectionResizer s={heroSection} set={setHeroSize}>
                         <>
-                      {/* eslint-disable-next-line @next/next/no-img-element -- slide preview */}
-                      <img src={sl.image} alt="" className="h-full w-full object-cover" style={{ objectPosition: sl.focus }} />
-                      {sl.video && sl.video !== "https://" ? (
-                        <video src={sl.video} muted loop playsInline autoPlay aria-hidden className="absolute inset-0 h-full w-full object-cover" />
-                      ) : null}
-                      <div
-                        className={`absolute inset-x-0 bottom-0 p-3 ${sl.textColor === "light" ? "bg-gradient-to-t from-black/50 text-white" : "bg-gradient-to-t from-white/60 text-black"}`}
-                      >
-                        <p className="text-lg font-bold">{sl.title}</p>
-                        <p className="text-sm">{sl.subtitle}</p>
-                      </div>
-                    </>
+                          {/* eslint-disable-next-line @next/next/no-img-element -- slide preview */}
+                          <img src={sized(sl.image, 1080)} alt="" className="h-full w-full object-cover" style={{ objectPosition: sl.focus }} />
+                          {playableVideo(sl.video) ? (
+                            <video
+                              src={sl.video}
+                              muted
+                              loop
+                              playsInline
+                              autoPlay
+                              preload="metadata"
+                              aria-hidden
+                              className="absolute inset-0 h-full w-full object-cover"
+                            />
+                          ) : null}
+                          <div
+                            className={`absolute inset-x-0 bottom-0 p-3 ${sl.textColor === "light" ? "bg-gradient-to-t from-black/50 text-white" : "bg-gradient-to-t from-white/60 text-black"}`}
+                          >
+                            <p className="text-lg font-bold">{sl.title}</p>
+                            <p className="text-sm">{sl.subtitle}</p>
+                          </div>
+                        </>
                       </SectionResizer>
                     </div>
                   ) : sl.image ? (
                     <div className="relative aspect-[16/9] overflow-hidden rounded-xl" aria-label="Slide preview">
                       <>
-                      {/* eslint-disable-next-line @next/next/no-img-element -- slide preview */}
-                      <img src={sl.image} alt="" className="h-full w-full object-cover" style={{ objectPosition: sl.focus }} />
-                      {sl.video && sl.video !== "https://" ? (
-                        <video src={sl.video} muted loop playsInline autoPlay aria-hidden className="absolute inset-0 h-full w-full object-cover" />
-                      ) : null}
-                      <div
-                        className={`absolute inset-x-0 bottom-0 p-3 ${sl.textColor === "light" ? "bg-gradient-to-t from-black/50 text-white" : "bg-gradient-to-t from-white/60 text-black"}`}
-                      >
-                        <p className="text-lg font-bold">{sl.title}</p>
-                        <p className="text-sm">{sl.subtitle}</p>
-                      </div>
-                    </>
+                        {/* eslint-disable-next-line @next/next/no-img-element -- slide preview */}
+                        <img src={sized(sl.image, 640)} alt="" className="h-full w-full object-cover" style={{ objectPosition: sl.focus }} />
+                        {playableVideo(sl.video) ? (
+                          <video
+                            src={sl.video}
+                            muted
+                            loop
+                            playsInline
+                            autoPlay
+                            preload="metadata"
+                            aria-hidden
+                            className="absolute inset-0 h-full w-full object-cover"
+                          />
+                        ) : null}
+                        <div
+                          className={`absolute inset-x-0 bottom-0 p-3 ${sl.textColor === "light" ? "bg-gradient-to-t from-black/50 text-white" : "bg-gradient-to-t from-white/60 text-black"}`}
+                        >
+                          <p className="text-lg font-bold">{sl.title}</p>
+                          <p className="text-sm">{sl.subtitle}</p>
+                        </div>
+                      </>
                     </div>
                   ) : null}
                 </div>

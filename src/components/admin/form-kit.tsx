@@ -30,7 +30,11 @@ export function AdminToaster({ children }: { children: React.ReactNode }) {
       {children}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-[70] flex justify-center px-4 lg:bottom-6">
         {toast ? (
-          <p key={toast.id} role="status" className="animate-toast pointer-events-auto flex items-center gap-2 rounded-2xl bg-ink px-4 py-3 text-[15px] font-semibold text-white shadow-2xl">
+          <p
+            key={toast.id}
+            role="status"
+            className="animate-toast pointer-events-auto flex items-center gap-2 rounded-2xl bg-ink px-4 py-3 text-[15px] font-semibold text-white shadow-2xl"
+          >
             <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" aria-hidden>
               <path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.4" fill="none" strokeLinecap="round" />
             </svg>
@@ -98,18 +102,18 @@ export function useUnsavedGuard(dirty: boolean, allowPrefix?: string) {
   }, [dirty, allowPrefix]);
 }
 
-type State =
-  | { kind: "idle" }
-  | { kind: "pending" }
-  | { kind: "needsCode"; error?: string }
-  | { kind: "done"; tone: "ok" | "info" | "error"; message: string };
+type State = { kind: "idle" } | { kind: "pending" } | { kind: "needsCode"; error?: string } | { kind: "done"; tone: "ok" | "info" | "error"; message: string };
 
 /**
  * Runs a form's submit function and tracks what to show: a pending state, the
  * authenticator-code step when the server asks for a fresh 2FA check, and an
  * inline notice with the outcome.
  */
-export function useAdminSubmit<I>(fn: (input: I, code: string | undefined, mode: "preview" | "live") => Promise<SaveResult>) {
+export function useAdminSubmit<I>(
+  fn: (input: I, code: string | undefined, mode: "preview" | "live") => Promise<SaveResult>,
+  /** refresh: false when the screen already shows what was saved (skips reloading the page's server data). */
+  opts: { refresh?: boolean } = {},
+) {
   const mode = useAdminMode();
   const router = useRouter();
   const toast = useAdminToast();
@@ -136,7 +140,7 @@ export function useAdminSubmit<I>(fn: (input: I, code: string | undefined, mode:
         toast(r.message);
         window.dispatchEvent(new Event("admin:saved"));
         // Reload the server data so the screen shows what was saved.
-        router.refresh();
+        if (opts.refresh !== false) router.refresh();
       } else if (r.reason === "2fa_fresh_required") {
         setState({ kind: "needsCode" });
       } else if (r.reason === "bad_code") {
@@ -258,7 +262,19 @@ export function Field({
 }
 
 /** Accessible on/off switch (a checkbox with role="switch"). */
-export function Toggle({ checked, onChange, label, hint, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: React.ReactNode; hint?: React.ReactNode; disabled?: boolean }) {
+export function Toggle({
+  checked,
+  onChange,
+  label,
+  hint,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: React.ReactNode;
+  hint?: React.ReactNode;
+  disabled?: boolean;
+}) {
   const id = useId();
   return (
     <div className="flex items-start justify-between gap-4">

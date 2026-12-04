@@ -8,6 +8,7 @@ import { ImageField } from "./image-field";
 import { KeywordsInput } from "./keywords-input";
 import { submitAttributeLabel, submitTaxonomy, submitTaxonomyDelete, submitTaxonomyOrder, type TaxonomyKind } from "./submit";
 import { Icon, btn, input } from "./ui";
+import { sized } from "@/lib/image-loader";
 
 export type TaxItem = { id: string; label: string; blurb: string; photo: string | null; sort: number; products: number | null; seoKeywords?: string };
 type Kind = TaxonomyKind;
@@ -26,7 +27,17 @@ const slugify = (s: string) =>
 const shopHref = (kind: Kind, id: string) => (kind === "category" ? `/shop?cat=${id}` : kind === "audience" ? `/shop?collection=${id}` : `/shop?stage=${id}`);
 const plural = (noun: string) => (noun.endsWith("y") ? `${noun.slice(0, -1)}ies` : `${noun}s`);
 
-export function TaxonomyEditor({ kind, items: rawItems, startNew, noun }: { kind: Kind; items: TaxItem[] | null | undefined; startNew: boolean; noun: string }) {
+export function TaxonomyEditor({
+  kind,
+  items: rawItems,
+  startNew,
+  noun,
+}: {
+  kind: Kind;
+  items: TaxItem[] | null | undefined;
+  startNew: boolean;
+  noun: string;
+}) {
   // A missing list (an unexpected backend answer) shows as an empty list rather than crashing the page.
   const items = Array.isArray(rawItems) ? rawItems : [];
   const [order, setOrder] = useState(items.map((i) => i.id));
@@ -61,7 +72,7 @@ export function TaxonomyEditor({ kind, items: rawItems, startNew, noun }: { kind
               <div className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
                 <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-surface">
                   {/* eslint-disable-next-line @next/next/no-img-element -- taxonomy photo thumbnail */}
-                  {it.photo ? <img src={it.photo} alt="" className="h-full w-full object-cover" /> : null}
+                  {it.photo ? <img src={sized(it.photo, 384)} alt="" className="h-full w-full object-cover" /> : null}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{it.label}</p>
@@ -72,10 +83,22 @@ export function TaxonomyEditor({ kind, items: rawItems, startNew, noun }: { kind
                   </p>
                 </div>
                 <span className="inline-flex gap-1">
-                  <button type="button" disabled={i === 0} onClick={() => moveTo(i, i - 1)} aria-label={`Move ${it.label} up`} className={`${btn.small} !px-2.5`}>
+                  <button
+                    type="button"
+                    disabled={i === 0}
+                    onClick={() => moveTo(i, i - 1)}
+                    aria-label={`Move ${it.label} up`}
+                    className={`${btn.small} !px-2.5`}
+                  >
                     ↑
                   </button>
-                  <button type="button" disabled={i === list.length - 1} onClick={() => moveTo(i, i + 1)} aria-label={`Move ${it.label} down`} className={`${btn.small} !px-2.5`}>
+                  <button
+                    type="button"
+                    disabled={i === list.length - 1}
+                    onClick={() => moveTo(i, i + 1)}
+                    aria-label={`Move ${it.label} down`}
+                    className={`${btn.small} !px-2.5`}
+                  >
                     ↓
                   </button>
                 </span>
@@ -112,12 +135,7 @@ export function TaxonomyEditor({ kind, items: rawItems, startNew, noun }: { kind
             <button type="button" onClick={() => setOrder(items.map((x) => x.id))} className={btn.secondary}>
               Discard
             </button>
-            <button
-              type="button"
-              disabled={saveOrder.pending}
-              onClick={() => saveOrder.run({ kind, ids: list.map((x) => x.id) })}
-              className={btn.primary}
-            >
+            <button type="button" disabled={saveOrder.pending} onClick={() => saveOrder.run({ kind, ids: list.map((x) => x.id) })} className={btn.primary}>
               Save order
             </button>
           </div>
@@ -128,7 +146,21 @@ export function TaxonomyEditor({ kind, items: rawItems, startNew, noun }: { kind
   );
 }
 
-function ItemForm({ kind, noun, item, nextSort, existing, onClose }: { kind: Kind; noun: string; item?: TaxItem; nextSort: number; existing: string[]; onClose: () => void }) {
+function ItemForm({
+  kind,
+  noun,
+  item,
+  nextSort,
+  existing,
+  onClose,
+}: {
+  kind: Kind;
+  noun: string;
+  item?: TaxItem;
+  nextSort: number;
+  existing: string[];
+  onClose: () => void;
+}) {
   const s = useAdminSubmit(submitTaxonomy);
   const del = useAdminSubmit(submitTaxonomyDelete);
   const [label, setLabel] = useState(item?.label ?? "");
@@ -138,7 +170,12 @@ function ItemForm({ kind, noun, item, nextSort, existing, onClose }: { kind: Kin
   const [photo, setPhoto] = useState<string | null>(item?.photo ?? null);
   const [keywords, setKeywords] = useState(item?.seoKeywords ?? "");
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const dirty = label !== (item?.label ?? "") || blurb !== (item?.blurb ?? "") || photo !== (item?.photo ?? null) || keywords !== (item?.seoKeywords ?? "") || (!item && slug !== "");
+  const dirty =
+    label !== (item?.label ?? "") ||
+    blurb !== (item?.blurb ?? "") ||
+    photo !== (item?.photo ?? null) ||
+    keywords !== (item?.seoKeywords ?? "") ||
+    (!item && slug !== "");
   useUnsavedGuard(dirty);
   const effectiveSlug = item ? item.id : slugTouched ? slug : slugify(label);
   const inUse = (item?.products ?? 0) > 0;
@@ -157,7 +194,15 @@ function ItemForm({ kind, noun, item, nextSort, existing, onClose }: { kind: Kin
         }
         setErrors(err);
         if (Object.keys(err).length) return s.reset();
-        s.run({ kind, id: effectiveSlug, label: label.trim(), blurb: blurb.trim(), photo, sort: nextSort, ...(kind === "category" ? { seoKeywords: keywords } : {}) });
+        s.run({
+          kind,
+          id: effectiveSlug,
+          label: label.trim(),
+          blurb: blurb.trim(),
+          photo,
+          sort: nextSort,
+          ...(kind === "category" ? { seoKeywords: keywords } : {}),
+        });
       }}
     >
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,320px)]">
@@ -199,7 +244,13 @@ function ItemForm({ kind, noun, item, nextSort, existing, onClose }: { kind: Kin
         {kind === "stage" ? (
           <p className="text-[15px] text-ink/65">Ranges have no photo: they are shown as a filter in the shop.</p>
         ) : (
-          <ImageField label="Photo" value={photo} onChange={setPhoto} previewClass="aspect-[4/5] max-w-[240px]" hint="Used on the home page tiles. A tall photo works best." />
+          <ImageField
+            label="Photo"
+            value={photo}
+            onChange={setPhoto}
+            previewClass="aspect-[4/5] max-w-[240px]"
+            hint="Used on the home page tiles. A tall photo works best."
+          />
         )}
       </div>
       <SubmitFeedback s={s} />

@@ -53,7 +53,13 @@ export function OrderStatusActions(p: Props) {
       return;
     }
     setErr(null);
-    s.run({ orderNumber: p.number, to: target.status, note: note.trim() || undefined, courier: shipping ? courier : undefined, trackingNumber: shipping ? tracking.trim() : undefined });
+    s.run({
+      orderNumber: p.number,
+      to: target.status,
+      note: note.trim() || undefined,
+      courier: shipping ? courier : undefined,
+      trackingNumber: shipping ? tracking.trim() : undefined,
+    });
   }
 
   return (
@@ -79,9 +85,7 @@ export function OrderStatusActions(p: Props) {
 
       {target ? (
         <form onSubmit={confirm} className="animate-fade mt-4 space-y-3 rounded-2xl bg-surface p-4" noValidate>
-          <p className="font-semibold">
-            {cancelling ? "Cancel this order?" : `Change ${p.statusLabel} → ${target.label}`}
-          </p>
+          <p className="font-semibold">{cancelling ? "Cancel this order?" : `Change ${p.statusLabel} → ${target.label}`}</p>
           <p className="text-sm text-ink/70">
             {cancelling
               ? `Stock goes back on sale and any coupon use is freed. ${p.paymentStatus === "paid" ? "The customer has paid: refund them as well." : ""}`
@@ -233,13 +237,14 @@ export function RefundForm({ number, total, refunded }: { number: string; total:
       }}
       className="animate-fade space-y-3"
     >
-
       <div className="grid gap-3 sm:grid-cols-[10rem_minmax(0,1fr)]">
         <Field label="Amount (£)" hint={`Max ${money(left)}`} error={amountErr}>
           {(a) => <input {...a} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={input} />}
         </Field>
         <Field label="Reason" error={reasonErr}>
-          {(a) => <input {...a} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="e.g. Arrived damaged" className={input} />}
+          {(a) => (
+            <input {...a} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="e.g. Arrived damaged" className={input} />
+          )}
         </Field>
       </div>
       <label className="flex items-center gap-2 text-[15px]">
@@ -258,7 +263,8 @@ export function RefundForm({ number, total, refunded }: { number: string; total:
             title={`Refund ${fromPounds(amount) !== null ? money(fromPounds(amount)!) : "this amount"}?`}
             body={
               <p>
-                The money goes back the way the customer paid{restock ? ", and the items go back in stock" : ""}. The customer is emailed. A refund can&apos;t be undone.
+                The money goes back the way the customer paid{restock ? ", and the items go back in stock" : ""}. The customer is emailed. A refund can&apos;t
+                be undone.
               </p>
             }
             confirmLabel="Refund now"

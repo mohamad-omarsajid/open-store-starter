@@ -26,12 +26,20 @@ type StoreState = {
   toggleWish: (productId: string) => boolean;
   currency: CurrencyCode;
   setCurrency: (c: CurrencyCode) => void;
-  toast: Toast | null;
   showToast: (t: Omit<Toast, "id">) => void;
   dismissToast: () => void;
 };
 
 const Ctx = createContext<StoreState | null>(null);
+/**
+ * The toast and the currency have their own contexts: showing a toast re-renders only the
+ * toaster, and a price re-renders only when the currency changes (not on every bag change).
+ */
+const ToastCtx = createContext<Toast | null>(null);
+const CurrencyCtx = createContext<CurrencyCode>("GBP");
+type StoreActions = Pick<StoreState, "addToCart" | "setQty" | "removeLine" | "clearCart" | "setCurrency" | "showToast" | "dismissToast">;
+/** Actions never change, so buttons that only add to the bag never re-render because of it. */
+const ActionsCtx = createContext<StoreActions | null>(null);
 
 const KEY = "store:v1";
 
@@ -120,14 +128,42 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       toggleWish,
       currency,
       setCurrency: setCurrencyState,
-      toast,
       showToast,
       dismissToast,
     }),
-    [ready, cart, addToCart, setQty, removeLine, clearCart, wishlist, toggleWish, currency, toast, showToast, dismissToast],
+    [ready, cart, addToCart, setQty, removeLine, clearCart, wishlist, toggleWish, currency, showToast, dismissToast],
   );
 
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  const actions = useMemo<StoreActions>(
+    () => ({ addToCart, setQty, removeLine, clearCart, setCurrency: setCurrencyState, showToast, dismissToast }),
+    [addToCart, setQty, removeLine, clearCart, showToast, dismissToast],
+  );
+
+  return (
+    <Ctx.Provider value={value}>
+      <ActionsCtx.Provider value={actions}>
+        <CurrencyCtx.Provider value={currency}>
+          <ToastCtx.Provider value={toast}>{children}</ToastCtx.Provider>
+        </CurrencyCtx.Provider>
+      </ActionsCtx.Provider>
+    </Ctx.Provider>
+  );
+}
+
+export function useStoreActions() {
+  const ctx = useContext(ActionsCtx);
+  if (!ctx) throw new Error("useStoreActions must be used inside StoreProvider");
+  return ctx;
+}
+
+/** The toast on screen (only the toaster needs it). */
+export function useToast() {
+  return useContext(ToastCtx);
+}
+
+/** The shopper's display currency (prices only need this, not the whole store state). */
+export function useCurrency() {
+  return useContext(CurrencyCtx);
 }
 
 export function useStore() {

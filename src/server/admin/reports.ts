@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { DB } from "@/db/types";
-import { rows } from "@/db/types";
+import { rows, rowsOf } from "@/db/types";
 import { formatMoney } from "../email/templates";
 import { getSettings } from "../settings";
 
@@ -38,17 +38,19 @@ function trendOf(cur: number, prev: number): Metric["trend"] {
 }
 
 async function periodTotals(db: DB, r: Range) {
-  const [o] = rows<{ orders: number; revenue: number; customers: number }>(
-    await db.execute(sql`
+  const [[o], [v]] = await Promise.all([
+    rowsOf<{ orders: number; revenue: number; customers: number }>(
+      db.execute(sql`
       select count(*)::int as orders, coalesce(sum(o.total - o.refunded),0)::int as revenue,
              count(distinct coalesce(o.user_id, o.email))::int as customers
       from orders o where ${COUNTED} and o.created_at >= ${r.from} and o.created_at < ${r.to}`),
-  );
-  const [v] = rows<{ visitors: number }>(
-    await db.execute(sql`
+    ),
+    rowsOf<{ visitors: number }>(
+      db.execute(sql`
       select count(*)::int as visitors from site_visits
       where day >= ${r.from.toISOString().slice(0, 10)} and day <= ${new Date(r.to.getTime() - 1).toISOString().slice(0, 10)}`),
-  );
+    ),
+  ]);
   const aov = o.orders ? Math.round(o.revenue / o.orders) : 0;
   const conversion = v.visitors ? Math.round((o.orders / v.visitors) * 10000) / 100 : 0;
   return { ...o, aov, visitors: v.visitors, conversion };
@@ -133,30 +135,34 @@ async function bounds(db: DB, tz: string) {
 }
 
 export async function dashboard(db: DB) {
-  const cfg = await getSettings(db, ["currency", "store", "security"]);
   const tz = process.env.STORE_TIMEZONE || "UTC";
-  const b = await bounds(db, tz);
-  const [t, y, w, lw] = await Promise.all([periodTotals(db, b.today), periodTotals(db, b.yesterday), periodTotals(db, b.week), periodTotals(db, b.lastWeek)]);
-
-  const lowStock = rows<{ variant_id: string; sku: string; product: string; label: string; stock: number; threshold: number }>(
-    await db.execute(sql`
+  const [cfg, b] = await Promise.all([getSettings(db, ["currency", "store", "security"]), bounds(db, tz)]);
+  // Everything below is independent: run it all at once.
+  const [t, y, w, lw, lowStock, [pending], [failed]] = await Promise.all([
+    periodTotals(db, b.today),
+    periodTotals(db, b.yesterday),
+    periodTotals(db, b.week),
+    periodTotals(db, b.lastWeek),
+    rowsOf<{ variant_id: string; sku: string; product: string; label: string; stock: number; threshold: number }>(
+      db.execute(sql`
       select v.id as variant_id, v.sku, p.name as product, v.label, v.stock, v.low_stock_threshold as threshold
       from variants v join products p on p.id = v.product_id
       where not v.archived and p.status = 'active' and v.stock <= v.low_stock_threshold
       order by v.stock asc, p.name limit 20`),
-  );
-  const [pending] = rows<{ waiting: number; unpaid_cod: number; oldest: Date | null }>(
-    await db.execute(sql`
+    ),
+    rowsOf<{ waiting: number; unpaid_cod: number; oldest: Date | null }>(
+      db.execute(sql`
       select count(*) filter (where o.status in ('placed','confirmed','packed'))::int as waiting,
              count(*) filter (where o.payment_provider = 'cod' and o.status = 'delivered' and o.payment_status <> 'paid')::int as unpaid_cod,
              min(o.created_at) filter (where o.status in ('placed','confirmed','packed')) as oldest
       from orders o where o.status not in ('cancelled','refunded')`),
-  );
-  const [failed] = rows<{ failed: number; mismatches: number }>(
-    await db.execute(sql`
+    ),
+    rowsOf<{ failed: number; mismatches: number }>(
+      db.execute(sql`
       select (select count(*)::int from orders where payment_status = 'failed' and updated_at > now() - interval '24 hours') as failed,
              (select count(*)::int from payment_events where outcome = 'mismatch' and created_at > now() - interval '7 days') as mismatches`),
-  );
+    ),
+  ]);
 
   const alerts: { level: "warning" | "danger" | "info"; key: string; message: string; count?: number; filter?: Record<string, string> }[] = [];
   // `filter` = query for the matching admin list: orders (GET orders?...) or, for low_stock, inventory (GET inventory?low=1).

@@ -378,14 +378,19 @@ export const addresses = pgTable(
   (t) => [index("addresses_user_idx").on(t.userId)],
 );
 
-export const carts = pgTable("carts", {
-  id: id(),
-  userId: text("user_id")
-    .unique()
-    .references(() => user.id, { onDelete: "cascade" }),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-});
+export const carts = pgTable(
+  "carts",
+  {
+    id: id(),
+    userId: text("user_id")
+      .unique()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  // Abandoned-cart report and count filter by date.
+  (t) => [index("carts_updated_idx").on(t.updatedAt)],
+);
 
 export const cartItems = pgTable(
   "cart_items",
@@ -600,7 +605,8 @@ export const orders = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
-    index("orders_user_idx").on(t.userId),
+    // A customer's orders, newest first (account page, customer list, abandoned-cart check).
+    index("orders_user_created_idx").on(t.userId, t.createdAt),
     index("orders_status_idx").on(t.status),
     index("orders_created_idx").on(t.createdAt),
     index("orders_email_idx").on(t.email),
@@ -740,7 +746,7 @@ export const auditLog = pgTable(
     ip: text("ip"),
     createdAt: createdAt(),
   },
-  (t) => [index("audit_log_created_idx").on(t.createdAt), index("audit_log_entity_idx").on(t.entity, t.entityId)],
+  (t) => [index("audit_log_created_idx").on(t.createdAt), index("audit_log_entity_idx").on(t.entity, t.entityId), index("audit_log_action_idx").on(t.action)],
 );
 
 /** Security events (failed logins, refused admin attempts). */

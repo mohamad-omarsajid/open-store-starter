@@ -121,7 +121,13 @@ function revenueDriver(cur: MetricOrder[], prev: MetricOrder[], up: boolean) {
   return top;
 }
 
-export function computeKpis(orders: MetricOrder[], visits: number[], todayStart: number, now: number, range: Range): { kpis: Kpi[]; compareLabel: string; windowLabel: string } {
+export function computeKpis(
+  orders: MetricOrder[],
+  visits: number[],
+  todayStart: number,
+  now: number,
+  range: Range,
+): { kpis: Kpi[]; compareLabel: string; windowLabel: string } {
   const curW: Window = range === "today" ? { from: todayStart, to: now } : { from: now - 7 * DAY, to: now };
   const prevW: Window = range === "today" ? { from: todayStart - DAY, to: now - DAY } : { from: now - 14 * DAY, to: now - 7 * DAY };
   const cur = totals(inWindow(orders, curW), visitsIn(visits, todayStart, now, curW));
@@ -190,7 +196,15 @@ export function computeKpis(orders: MetricOrder[], visits: number[], todayStart:
     windowLabel,
     kpis: [
       { key: "revenue", label: "Revenue", value: money(cur.revenue), previous: money(prev.revenue), change: rc, tone: rt, explain: revenueText },
-      { key: "orders", label: "Orders", value: String(cur.orders), previous: String(prev.orders), change: oc, tone: Math.abs(diff) <= 1 ? "flat" : toneOf(oc), explain: ordersText },
+      {
+        key: "orders",
+        label: "Orders",
+        value: String(cur.orders),
+        previous: String(prev.orders),
+        change: oc,
+        tone: Math.abs(diff) <= 1 ? "flat" : toneOf(oc),
+        explain: ordersText,
+      },
       { key: "aov", label: "Average order value", value: money(cur.aov), previous: money(prev.aov), change: ac, tone: at, explain: aovText },
       { key: "conversion", label: "Conversion rate", value: pct(cur.conversion), previous: pct(prev.conversion), change: cc, tone: ct, explain: convText },
     ],
@@ -217,9 +231,7 @@ export type LowStockRow = { productId: string; product: string; variant: string;
 export function lowStock(products: Product[], threshold = 5): LowStockRow[] {
   return products
     .flatMap((p) =>
-      p.variants
-        .filter((v) => v.stock <= threshold)
-        .map((v) => ({ productId: p.id, product: p.name, variant: v.label, sku: v.sku, stock: v.stock })),
+      p.variants.filter((v) => v.stock <= threshold).map((v) => ({ productId: p.id, product: p.name, variant: v.label, sku: v.sku, stock: v.stock })),
     )
     .sort((a, b) => a.stock - b.stock);
 }
@@ -265,7 +277,9 @@ export function buildAlerts(orders: MetricOrder[], low: LowStockRow[]): Alert[] 
     out.push({
       key: "stock",
       tone: out0.length ? "alert" : "warn",
-      title: out0.length ? `${plural(out0.length, "variant")} sold out, ${low.length - out0.length} running low` : `${plural(low.length, "variant")} running low`,
+      title: out0.length
+        ? `${plural(out0.length, "variant")} sold out, ${low.length - out0.length} running low`
+        : `${plural(low.length, "variant")} running low`,
       body: `${low
         .slice(0, 3)
         .map((l) => `${l.product} (${l.variant}): ${l.stock === 0 ? "none left" : `${l.stock} left`}`)

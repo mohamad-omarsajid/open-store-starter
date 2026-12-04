@@ -39,8 +39,14 @@ export async function getSessionFrom(headers: Headers): Promise<CurrentSession |
 const sessionForCookie = cache(async (cookie: string): Promise<CurrentSession | null> => {
   const res = await getAuth().api.getSession({ headers: new Headers({ cookie }) });
   if (!res) return null;
-  // Role and block flag come from the database on every call (no cookie cache).
-  const u = await getDb().query.user.findFirst({ where: eq(s.user.id, res.user.id) });
+  // Role and block flag come from the database on every call: Better Auth reads the user row
+  // with the session (cookie cache is off in auth.ts, and both fields are "returned").
+  // Only if they are somehow missing is the user looked up again.
+  const r = res.user as typeof res.user & { role?: SessionUser["role"]; blocked?: boolean };
+  const u =
+    r.role !== undefined && typeof r.blocked === "boolean"
+      ? { ...r, role: r.role, blocked: r.blocked, image: r.image ?? null }
+      : await getDb().query.user.findFirst({ where: eq(s.user.id, res.user.id) });
   if (!u) return null;
   return {
     user: {

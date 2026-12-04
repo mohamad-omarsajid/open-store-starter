@@ -10,7 +10,16 @@ import { submitArchiveProduct, submitProduct } from "./submit";
 import { Icon, Panel, btn, input } from "./ui";
 import { fromPounds, money, toPounds } from "./format";
 
-type VariantIn = { id: string; label: string; sku: string; price: number; compareAt: number | null; stock: number; lowStockThreshold: number; weightGrams: number };
+type VariantIn = {
+  id: string;
+  label: string;
+  sku: string;
+  price: number;
+  compareAt: number | null;
+  stock: number;
+  lowStockThreshold: number;
+  weightGrams: number;
+};
 type Initial = {
   id: string;
   name: string;
@@ -165,7 +174,10 @@ export function ProductForm({ initial, categories, storeName }: { initial: Initi
     const art = { ...(initial.art ?? { kind: "box", color: "#0E1F1A", accent: "#FF6B3D", panel: "#EEEEEE" }) };
     delete art.photo2;
     if (photo) Object.assign(art, { photo, photoAlt: alt.trim() });
-    else { delete art.photo; delete art.photoAlt; }
+    else {
+      delete art.photo;
+      delete art.photoAlt;
+    }
     if (photo2) art.photo2 = photo2;
     return { ...base, art };
   }
@@ -190,13 +202,23 @@ export function ProductForm({ initial, categories, storeName }: { initial: Initi
         <Panel title="Basics">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Name" error={errors.name} className="sm:col-span-2">
-              {(a) => <input {...a} value={f.name} onChange={(e) => {
-                const v = e.target.value;
-                // New products: the web address follows the name until edited by hand.
-                setF((x) => ({ ...x, name: v, slug: isNew && (x.slug === "" || x.slug === slugify(x.name)) ? slugify(v) : x.slug }));
-              }} maxLength={120} className={input} />}
+              {(a) => (
+                <input
+                  {...a}
+                  value={f.name}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    // New products: the web address follows the name until edited by hand.
+                    setF((x) => ({ ...x, name: v, slug: isNew && (x.slug === "" || x.slug === slugify(x.name)) ? slugify(v) : x.slug }));
+                  }}
+                  maxLength={120}
+                  className={input}
+                />
+              )}
             </Field>
-            <Field label="Brand">{(a) => <input {...a} value={f.brand} onChange={(e) => set("brand", e.target.value)} maxLength={80} className={input} />}</Field>
+            <Field label="Brand">
+              {(a) => <input {...a} value={f.brand} onChange={(e) => set("brand", e.target.value)} maxLength={80} className={input} />}
+            </Field>
             <Field label="Category">
               {(a) => (
                 <select {...a} value={f.category} onChange={(e) => set("category", e.target.value)} className={input}>
@@ -212,28 +234,54 @@ export function ProductForm({ initial, categories, storeName }: { initial: Initi
               {(a) => <input {...a} value={f.summary} onChange={(e) => set("summary", e.target.value)} maxLength={200} className={input} />}
             </Field>
             <Field label="Description" className="sm:col-span-2">
-              {(a) => <textarea {...a} rows={5} value={f.description} onChange={(e) => set("description", e.target.value)} maxLength={4000} className={`${input} py-3`} />}
+              {(a) => (
+                <textarea
+                  {...a}
+                  rows={5}
+                  value={f.description}
+                  onChange={(e) => set("description", e.target.value)}
+                  maxLength={4000}
+                  className={`${input} py-3`}
+                />
+              )}
             </Field>
           </div>
         </Panel>
 
         <Panel title="Photos">
           <div className="grid gap-5 sm:grid-cols-[minmax(0,260px)_minmax(0,1fr)]">
-            <ImageField label="Main photo" value={photo} onChange={setPhoto} previewClass="aspect-[4/5]" hint="A tall photo (4:5) on a plain background works best." />
+            <ImageField
+              label="Main photo"
+              value={photo}
+              onChange={setPhoto}
+              previewClass="aspect-[4/5]"
+              hint="A tall photo (4:5) on a plain background works best."
+            />
             <Field label="Alt text" hint="What the photo shows, for people using screen readers and for Google." error={errors.alt}>
               {(a) => <textarea {...a} rows={3} value={alt} onChange={(e) => setAlt(e.target.value)} maxLength={200} className={`${input} py-3`} />}
             </Field>
           </div>
           <div className="mt-5 max-w-[260px]">
-            <ImageField label="Hover photo (optional)" value={photo2} onChange={setPhoto2} previewClass="aspect-[4/5]" hint="Shown when a shopper points at the product in a list, e.g. the back or a worn view." />
+            <ImageField
+              label="Hover photo (optional)"
+              value={photo2}
+              onChange={setPhoto2}
+              previewClass="aspect-[4/5]"
+              hint="Shown when a shopper points at the product in a list, e.g. the back or a worn view."
+            />
           </div>
         </Panel>
 
         <Panel title={`Pricing & ${optLabel.toLowerCase()}s`} action={<span className="text-sm text-ink/60">Prices in £, VAT included</span>}>
           {errors.variants ? <p className="mb-3 text-sm font-semibold text-alert-ink">{errors.variants}</p> : null}
           <div className="mb-4 max-w-sm">
-            <Field label="What do the choices differ by?" hint="For example Size, Colour, Volume, Weight or Flavour. Leave empty if the product has just one version.">
-              {(a) => <input {...a} value={f.optionName} onChange={(e) => set("optionName", e.target.value)} maxLength={40} placeholder="Size" className={input} />}
+            <Field
+              label="What do the choices differ by?"
+              hint="For example Size, Colour, Volume, Weight or Flavour. Leave empty if the product has just one version."
+            >
+              {(a) => (
+                <input {...a} value={f.optionName} onChange={(e) => set("optionName", e.target.value)} maxLength={40} placeholder="Size" className={input} />
+              )}
             </Field>
           </div>
           <ul className="space-y-3">
@@ -257,13 +305,23 @@ export function ProductForm({ initial, categories, storeName }: { initial: Initi
                     {(a) => <input {...a} value={v.label} onChange={(e) => setV(v.key, "label", e.target.value)} className={input} />}
                   </Field>
                   <Field label="SKU" error={errors[`${v.key}.sku`]}>
-                    {(a) => <input {...a} value={v.sku} onChange={(e) => setV(v.key, "sku", e.target.value)} spellCheck={false} className={`${input} font-mono text-[15px]`} />}
+                    {(a) => (
+                      <input
+                        {...a}
+                        value={v.sku}
+                        onChange={(e) => setV(v.key, "sku", e.target.value)}
+                        spellCheck={false}
+                        className={`${input} font-mono text-[15px]`}
+                      />
+                    )}
                   </Field>
                   <Field label="Price" error={errors[`${v.key}.price`]}>
                     {(a) => <input {...a} inputMode="decimal" value={v.price} onChange={(e) => setV(v.key, "price", e.target.value)} className={input} />}
                   </Field>
                   <Field label="Was" error={errors[`${v.key}.compareAt`]}>
-                    {(a) => <input {...a} inputMode="decimal" value={v.compareAt} onChange={(e) => setV(v.key, "compareAt", e.target.value)} className={input} />}
+                    {(a) => (
+                      <input {...a} inputMode="decimal" value={v.compareAt} onChange={(e) => setV(v.key, "compareAt", e.target.value)} className={input} />
+                    )}
                   </Field>
                   <Field label="Stock" error={errors[`${v.key}.stock`]}>
                     {(a) => <input {...a} inputMode="numeric" value={v.stock} onChange={(e) => setV(v.key, "stock", e.target.value)} className={input} />}
@@ -273,14 +331,31 @@ export function ProductForm({ initial, categories, storeName }: { initial: Initi
                   </Field>
                 </div>
                 {Number(v.stock) <= Number(v.low) && /^\d+$/.test(v.stock) ? (
-                  <p className="mt-2 text-sm font-semibold text-alert-ink">{Number(v.stock) === 0 ? "Sold out: customers can't buy this." : `Low stock: ${v.stock} left.`}</p>
+                  <p className="mt-2 text-sm font-semibold text-alert-ink">
+                    {Number(v.stock) === 0 ? "Sold out: customers can't buy this." : `Low stock: ${v.stock} left.`}
+                  </p>
                 ) : null}
               </li>
             ))}
           </ul>
           <button
             type="button"
-            onClick={() => setVariants((l) => [...l, { key: `new-${Date.now()}`, id: "", label: "", sku: "", price: l[0]?.price ?? "", compareAt: "", stock: "0", low: "5", weightGrams: l[0]?.weightGrams ?? 0 }])}
+            onClick={() =>
+              setVariants((l) => [
+                ...l,
+                {
+                  key: `new-${Date.now()}`,
+                  id: "",
+                  label: "",
+                  sku: "",
+                  price: l[0]?.price ?? "",
+                  compareAt: "",
+                  stock: "0",
+                  low: "5",
+                  weightGrams: l[0]?.weightGrams ?? 0,
+                },
+              ])
+            }
             className={`${btn.small} mt-3`}
           >
             + Add {optLabel.toLowerCase()}
@@ -294,24 +369,51 @@ export function ProductForm({ initial, categories, storeName }: { initial: Initi
               {storeName.toLowerCase()}.example › product › {f.slug || "…"}
             </p>
             <p className="truncate text-lg leading-snug text-[#1a0dab]">{title.length > TITLE_MAX ? `${title.slice(0, TITLE_MAX - 1)}…` : title}</p>
-            <p className="line-clamp-2 text-sm text-[#4d5156]">{desc.length > DESC_MAX ? `${desc.slice(0, DESC_MAX - 1)}…` : desc || "Add a description so Google doesn't pick random text from the page."}</p>
+            <p className="line-clamp-2 text-sm text-[#4d5156]">
+              {desc.length > DESC_MAX ? `${desc.slice(0, DESC_MAX - 1)}…` : desc || "Add a description so Google doesn't pick random text from the page."}
+            </p>
           </div>
           <div className="mt-4 grid gap-4">
             <Field label="URL slug" error={errors.slug} hint={`/product/${f.slug}. Changing it breaks old links unless a redirect is added.`}>
               {(a) => (
                 <div className="flex gap-2">
-                  <input {...a} value={f.slug} onChange={(e) => set("slug", e.target.value.toLowerCase())} spellCheck={false} className={`${input} font-mono text-[15px]`} />
+                  <input
+                    {...a}
+                    value={f.slug}
+                    onChange={(e) => set("slug", e.target.value.toLowerCase())}
+                    spellCheck={false}
+                    className={`${input} font-mono text-[15px]`}
+                  />
                   <button type="button" onClick={() => set("slug", slugify(f.name))} className={`${btn.small} shrink-0`}>
                     From name
                   </button>
                 </div>
               )}
             </Field>
-            <Field label={<Counter label="SEO title" n={title.length} max={TITLE_MAX} usingDefault={!f.seoTitle.trim()} />} error={errors.seoTitle} hint="Leave empty to use the product name and store name.">
-              {(a) => <input {...a} value={f.seoTitle} onChange={(e) => set("seoTitle", e.target.value)} placeholder={`${f.name} | ${storeName}`} className={input} />}
+            <Field
+              label={<Counter label="SEO title" n={title.length} max={TITLE_MAX} usingDefault={!f.seoTitle.trim()} />}
+              error={errors.seoTitle}
+              hint="Leave empty to use the product name and store name."
+            >
+              {(a) => (
+                <input {...a} value={f.seoTitle} onChange={(e) => set("seoTitle", e.target.value)} placeholder={`${f.name} | ${storeName}`} className={input} />
+              )}
             </Field>
-            <Field label={<Counter label="SEO description" n={desc.length} max={DESC_MAX} usingDefault={!f.seoDescription.trim()} />} error={errors.seoDescription} hint="Leave empty to use the short summary.">
-              {(a) => <textarea {...a} rows={3} value={f.seoDescription} onChange={(e) => set("seoDescription", e.target.value)} placeholder={f.summary} className={`${input} py-3`} />}
+            <Field
+              label={<Counter label="SEO description" n={desc.length} max={DESC_MAX} usingDefault={!f.seoDescription.trim()} />}
+              error={errors.seoDescription}
+              hint="Leave empty to use the short summary."
+            >
+              {(a) => (
+                <textarea
+                  {...a}
+                  rows={3}
+                  value={f.seoDescription}
+                  onChange={(e) => set("seoDescription", e.target.value)}
+                  placeholder={f.summary}
+                  className={`${input} py-3`}
+                />
+              )}
             </Field>
             <KeywordsInput label="SEO keywords" value={f.seoKeywords} onChange={(v) => set("seoKeywords", v)} />
           </div>
@@ -321,7 +423,16 @@ export function ProductForm({ initial, categories, storeName }: { initial: Initi
       <div className="min-w-0">
         <div className="space-y-6 lg:sticky lg:top-6">
           <Panel title="Status">
-            <Field label="Visible on the shop?" hint={f.status === "draft" ? "Draft: hidden until you set it to Active." : f.status === "archived" ? "Archived: hidden; past orders and reports keep it." : "Active: shoppers can find and buy it."}>
+            <Field
+              label="Visible on the shop?"
+              hint={
+                f.status === "draft"
+                  ? "Draft: hidden until you set it to Active."
+                  : f.status === "archived"
+                    ? "Archived: hidden; past orders and reports keep it."
+                    : "Active: shoppers can find and buy it."
+              }
+            >
               {(a) => (
                 <select {...a} value={f.status} onChange={(e) => set("status", e.target.value as typeof f.status)} className={input}>
                   <option value="active">Active</option>
@@ -341,7 +452,13 @@ export function ProductForm({ initial, categories, storeName }: { initial: Initi
             <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-4 text-[15px]">
               <div>
                 <dt className="text-sm text-ink/60">Price</dt>
-                <dd className="font-semibold tabular-nums">{prices.length ? (Math.min(...prices) === Math.max(...prices) ? money(prices[0]) : `${money(Math.min(...prices))}–${money(Math.max(...prices))}`) : "—"}</dd>
+                <dd className="font-semibold tabular-nums">
+                  {prices.length
+                    ? Math.min(...prices) === Math.max(...prices)
+                      ? money(prices[0])
+                      : `${money(Math.min(...prices))}–${money(Math.max(...prices))}`
+                    : "—"}
+                </dd>
               </div>
               <div>
                 <dt className="text-sm text-ink/60">In stock</dt>
@@ -362,11 +479,7 @@ export function ProductForm({ initial, categories, storeName }: { initial: Initi
                 View on store
               </Link>
             ) : null}
-            {errCount ? (
-              <Notice tone="error">
-                {errCount === 1 ? "1 field needs" : `${errCount} fields need`} fixing before this can be saved.
-              </Notice>
-            ) : null}
+            {errCount ? <Notice tone="error">{errCount === 1 ? "1 field needs" : `${errCount} fields need`} fixing before this can be saved.</Notice> : null}
             <div className="mt-3">
               <SubmitFeedback s={save} />
             </div>
@@ -379,12 +492,19 @@ export function ProductForm({ initial, categories, storeName }: { initial: Initi
           {!isNew ? (
             <Panel title={initial.status === "archived" ? "Restore" : "Archive"}>
               <p className="text-[15px] text-ink/75">
-                {initial.status === "archived" ? "Bring the product back as Active." : "Archiving hides the product from the shop and search. Past orders and reports keep it, and you can restore it later."}
+                {initial.status === "archived"
+                  ? "Bring the product back as Active."
+                  : "Archiving hides the product from the shop and search. Past orders and reports keep it, and you can restore it later."}
               </p>
               <SubmitFeedback s={archive} />
               <div className="mt-3">
                 {archive.needsCode ? (
-                  <button type="button" disabled={archive.pending} onClick={() => archive.run({ id: initial.id, archive: initial.status !== "archived" })} className={btn.danger}>
+                  <button
+                    type="button"
+                    disabled={archive.pending}
+                    onClick={() => archive.run({ id: initial.id, archive: initial.status !== "archived" })}
+                    className={btn.danger}
+                  >
                     Confirm with code
                   </button>
                 ) : initial.status === "archived" ? (

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { store } from "@/config/store";
 import { t } from "@/config/strings";
 import type { ProductArtSpec } from "@/data/types";
@@ -36,25 +36,34 @@ export function CartView() {
   const [quote, setQuote] = useState<Quote | null>(null);
   const [error, setError] = useState(false);
 
-  // Ask the server to price the cart whenever it changes.
+  // Ask the server to price the cart whenever it changes: at once the first time, then a
+  // quarter of a second after the last +/- click (not one request per click).
+  const priced = useRef(false);
   useEffect(() => {
     if (!ready || cart.length === 0) return;
     const ctrl = new AbortController();
-    fetch("/api/cart/quote", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ lines: cart.map(({ variantId, qty }) => ({ variantId, qty })) }),
-      signal: ctrl.signal,
-    })
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((q: Quote) => {
-        setQuote(q);
-        setError(false);
+    const delay = priced.current ? 250 : 0;
+    priced.current = true;
+    const t = setTimeout(() => {
+      fetch("/api/cart/quote", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ lines: cart.map(({ variantId, qty }) => ({ variantId, qty })) }),
+        signal: ctrl.signal,
       })
-      .catch((e) => {
-        if (e?.name !== "AbortError") setError(true);
-      });
-    return () => ctrl.abort();
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then((q: Quote) => {
+          setQuote(q);
+          setError(false);
+        })
+        .catch((e) => {
+          if (e?.name !== "AbortError") setError(true);
+        });
+    }, delay);
+    return () => {
+      clearTimeout(t);
+      ctrl.abort();
+    };
   }, [cart, ready]);
 
   if (!ready || (cart.length > 0 && !quote && !error)) {
@@ -107,13 +116,20 @@ export function CartView() {
               return (
                 <li key={l.variantId} className="flex items-center justify-between gap-4 py-5 text-[14px] text-ink/65">
                   {t.cart.unavailable}
-                  <button type="button" onClick={() => removeLine(l.variantId)} className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink underline underline-offset-4">
+                  <button
+                    type="button"
+                    onClick={() => removeLine(l.variantId)}
+                    className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink underline underline-offset-4"
+                  >
                     {t.cart.remove}
                   </button>
                 </li>
               );
             }
             const sale = l.compareAt && l.compareAt > l.unitPrice;
+            // The bag on this device is the source of truth for quantity, so quick +/- clicks all count
+            // (the price check follows a moment later).
+            const qty = cart.find((c) => c.variantId === l.variantId)?.qty ?? l.requested;
             return (
               <li key={l.variantId} className="flex gap-4 py-5 sm:gap-6">
                 <Link
@@ -128,7 +144,10 @@ export function CartView() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className={label}>{l.product.brand}</p>
-                      <Link href={`/product/${l.product.slug}`} className="mt-1 block text-[13px] font-semibold uppercase leading-snug tracking-[0.04em] hover:underline">
+                      <Link
+                        href={`/product/${l.product.slug}`}
+                        className="mt-1 block text-[13px] font-semibold uppercase leading-snug tracking-[0.04em] hover:underline"
+                      >
                         {l.product.name}
                       </Link>
                       <p className="mt-1 text-[12px] text-ink/65">
@@ -153,15 +172,33 @@ export function CartView() {
                   ) : null}
                   <div className="mt-auto flex items-center justify-between gap-3 pt-3">
                     <div className="flex h-9 items-center border border-line" role="group" aria-label={`${t.product.quantity}: ${l.product.name}`}>
-                      <button type="button" className="grid h-full w-9 place-items-center hover:bg-accent-soft disabled:text-ink/25 disabled:hover:bg-transparent" disabled={l.requested <= 1} onClick={() => setQty(l.variantId, l.requested - 1)} aria-label="Decrease quantity">
+                      <button
+                        type="button"
+                        className="grid h-full w-9 place-items-center hover:bg-accent-soft disabled:text-ink/25 disabled:hover:bg-transparent"
+                        disabled={qty <= 1}
+                        onClick={() => setQty(l.variantId, qty - 1)}
+                        aria-label="Decrease quantity"
+                      >
                         −
                       </button>
-                      <span className="w-7 text-center text-[13px] font-semibold tabular-nums" aria-live="polite">{l.requested}</span>
-                      <button type="button" className="grid h-full w-9 place-items-center hover:bg-accent-soft disabled:text-ink/25 disabled:hover:bg-transparent" disabled={l.requested >= Math.min(20, l.stock)} onClick={() => setQty(l.variantId, l.requested + 1)} aria-label="Increase quantity">
+                      <span className="w-7 text-center text-[13px] font-semibold tabular-nums" aria-live="polite">
+                        {qty}
+                      </span>
+                      <button
+                        type="button"
+                        className="grid h-full w-9 place-items-center hover:bg-accent-soft disabled:text-ink/25 disabled:hover:bg-transparent"
+                        disabled={qty >= Math.min(20, l.stock)}
+                        onClick={() => setQty(l.variantId, qty + 1)}
+                        aria-label="Increase quantity"
+                      >
                         +
                       </button>
                     </div>
-                    <button type="button" onClick={() => removeLine(l.variantId)} className="py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink/60 underline underline-offset-4 hover:text-ink">
+                    <button
+                      type="button"
+                      onClick={() => removeLine(l.variantId)}
+                      className="py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink/60 underline underline-offset-4 hover:text-ink"
+                    >
                       {t.cart.remove}
                     </button>
                   </div>
@@ -198,7 +235,10 @@ export function CartView() {
         <Link href="/checkout" className={`mt-6 w-full ${blackButton}`}>
           {t.cart.checkout}
         </Link>
-        <Link href="/shop" className="mt-3 block text-center text-[11px] font-semibold uppercase tracking-[0.12em] underline underline-offset-4 hover:text-ink/60">
+        <Link
+          href="/shop"
+          className="mt-3 block text-center text-[11px] font-semibold uppercase tracking-[0.12em] underline underline-offset-4 hover:text-ink/60"
+        >
           Continue shopping
         </Link>
         <p className="mt-5 text-[12px] text-ink/55">{t.cart.serverNote}</p>

@@ -19,7 +19,8 @@ function rateSummary(r: Rate) {
   const base = r.type === "flat" ? money(r.price) : `${money(r.price)} + ${money(r.perKg)} per kg`;
   const parts = [base];
   if (r.freeOver !== null) parts.push(`free over ${money(r.freeOver)}`);
-  if (r.minWeightGrams || r.maxWeightGrams) parts.push(`${r.minWeightGrams ? `${r.minWeightGrams / 1000} kg` : "0"}–${r.maxWeightGrams ? `${r.maxWeightGrams / 1000} kg` : "any"}`);
+  if (r.minWeightGrams || r.maxWeightGrams)
+    parts.push(`${r.minWeightGrams ? `${r.minWeightGrams / 1000} kg` : "0"}–${r.maxWeightGrams ? `${r.maxWeightGrams / 1000} kg` : "any"}`);
   if (r.etaDays) parts.push(`${r.etaDays} days`);
   return parts.join(" · ");
 }
@@ -83,7 +84,13 @@ function ZoneCard({ z }: { z: Zone }) {
             <ConfirmButton
               label="Delete zone"
               title={`Delete ${z.name}?`}
-              body={<p>Its {z.rates.length} {z.rates.length === 1 ? "rate goes" : "rates go"} too. Customers in {z.countries.includes("*") ? "countries no other zone lists" : z.countries.join(", ")} can&apos;t check out until another zone covers them. This can&apos;t be undone.</p>}
+              body={
+                <p>
+                  Its {z.rates.length} {z.rates.length === 1 ? "rate goes" : "rates go"} too. Customers in{" "}
+                  {z.countries.includes("*") ? "countries no other zone lists" : z.countries.join(", ")} can&apos;t check out until another zone covers them.
+                  This can&apos;t be undone.
+                </p>
+              }
               confirmLabel="Delete zone"
               disabled={del.pending}
               onConfirm={() => del.run({ id: z.id })}
@@ -153,10 +160,14 @@ function ZoneForm({ z, onDone, nextSort }: { z?: Zone; onDone: () => void; nextS
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        const list = countries.split(",").map((c) => c.trim().toUpperCase()).filter(Boolean);
+        const list = countries
+          .split(",")
+          .map((c) => c.trim().toUpperCase())
+          .filter(Boolean);
         const err: Record<string, string> = {};
         if (!name.trim()) err.name = "Give the zone a name.";
-        if (!list.length || !list.every((c) => /^([A-Z]{2}|\*)$/.test(c))) err.countries = "Two-letter country codes separated by commas, or * for everywhere else.";
+        if (!list.length || !list.every((c) => /^([A-Z]{2}|\*)$/.test(c)))
+          err.countries = "Two-letter country codes separated by commas, or * for everywhere else.";
         setErrors(err);
         if (Object.keys(err).length) return s.reset();
         s.run({ id: z?.id, name: name.trim(), countries: [...new Set(list)], sort: nextSort });
@@ -167,7 +178,9 @@ function ZoneForm({ z, onDone, nextSort }: { z?: Zone; onDone: () => void; nextS
           {(a) => <input {...a} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className={input} />}
         </Field>
         <Field label="Countries" hint="e.g. GB, IE. Use * for everywhere else." error={errors.countries}>
-          {(a) => <input {...a} value={countries} onChange={(e) => setCountries(e.target.value)} spellCheck={false} className={`${input} font-mono uppercase`} />}
+          {(a) => (
+            <input {...a} value={countries} onChange={(e) => setCountries(e.target.value)} spellCheck={false} className={`${input} font-mono uppercase`} />
+          )}
         </Field>
       </div>
       <SubmitFeedback s={s} />

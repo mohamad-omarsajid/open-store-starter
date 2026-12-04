@@ -52,7 +52,20 @@ import { adminCall } from "@/server/admin/call";
 import { currencies as configCurrencies, store as configStore } from "@/config/store";
 import { siteDefaults, withSiteDefaults, type SiteConfig } from "@/config/site";
 import type { AdminContext } from "./guard";
-import { buildAlerts, computeKpis, filterHref, dailySeries, lowStock, revenueOf, topProducts, type Alert, type DayPoint, type Kpi, type Range, type TopProduct } from "./metrics";
+import {
+  buildAlerts,
+  computeKpis,
+  filterHref,
+  dailySeries,
+  lowStock,
+  revenueOf,
+  topProducts,
+  type Alert,
+  type DayPoint,
+  type Kpi,
+  type Range,
+  type TopProduct,
+} from "./metrics";
 import { money } from "./format";
 import { paymentPlugins } from "@/server/payments/plugins";
 
@@ -165,7 +178,14 @@ export async function loadDashboard(ctx: Ctx, range: Range): Promise<DashboardDa
   }));
   const alerts: Alert[] = dash.alerts.map((a) => {
     const l = alertLinks[a.key] ?? { title: "Needs a look", href: "/admin", cta: "Open" };
-    return { key: a.key, tone: a.level === "danger" ? "alert" : a.level === "warning" ? "warn" : "info", title: a.count ? `${l.title} (${a.count})` : l.title, body: a.message, href: a.filter ? filterHref(a.filter) : l.href, cta: l.cta };
+    return {
+      key: a.key,
+      tone: a.level === "danger" ? "alert" : a.level === "warning" ? "warn" : "info",
+      title: a.count ? `${l.title} (${a.count})` : l.title,
+      body: a.message,
+      href: a.filter ? filterHref(a.filter) : l.href,
+      cta: l.cta,
+    };
   });
   return {
     kpis,
@@ -194,11 +214,16 @@ export async function loadDashboard(ctx: Ctx, range: Range): Promise<DashboardDa
 export type OrdersQuery = { status?: string[]; paymentStatus?: string; provider?: string; q?: string };
 
 /** Orders for the list. `counts` (per status) is only known in preview. */
-export async function loadOrders(ctx: Ctx, f: OrdersQuery): Promise<{ list: OrderRow[]; total: number; counts: Record<string, number> | null; base: number | null }> {
+export async function loadOrders(
+  ctx: Ctx,
+  f: OrdersQuery,
+): Promise<{ list: OrderRow[]; total: number; counts: Record<string, number> | null; base: number | null }> {
   if (ctx.mode === "preview") {
     const q = f.q?.toLowerCase();
     const base = previewOrders.filter(
-      (o) => (!q || o.number.toLowerCase().includes(q) || o.email.toLowerCase().includes(q) || o.name.toLowerCase().includes(q)) && (!f.paymentStatus || o.paymentStatus === f.paymentStatus) &&
+      (o) =>
+        (!q || o.number.toLowerCase().includes(q) || o.email.toLowerCase().includes(q) || o.name.toLowerCase().includes(q)) &&
+        (!f.paymentStatus || o.paymentStatus === f.paymentStatus) &&
         (!f.provider || o.paymentProvider === f.provider),
     );
     const list = base.filter((o) => !f.status?.length || f.status.includes(o.status)).map(toRow);
@@ -297,7 +322,12 @@ export type ProductRowData = {
 };
 
 /** Preview only: the four most popular sample products count as Featured. */
-const previewFeatured = new Set([...seedProducts].sort((a, b) => b.popularity - a.popularity).slice(0, 4).map((p) => p.id));
+const previewFeatured = new Set(
+  [...seedProducts]
+    .sort((a, b) => b.popularity - a.popularity)
+    .slice(0, 4)
+    .map((p) => p.id),
+);
 
 const catLabel = (id: string | null | undefined) => configCategories.find((c) => c.id === id)?.label ?? id ?? "No category";
 
@@ -353,7 +383,16 @@ export type ProductEdit = {
   art: { kind: string; color: string; accent: string; panel: string; photo?: string; photoAlt?: string } | null;
   /** Saved images (live only). The first one is the main photo. */
   images: { url: string; alt: string; publicId: string | null; width: number | null; height: number | null }[];
-  variants: { id: string; label: string; sku: string; price: number; compareAt: number | null; stock: number; lowStockThreshold: number; weightGrams: number }[];
+  variants: {
+    id: string;
+    label: string;
+    sku: string;
+    price: number;
+    compareAt: number | null;
+    stock: number;
+    lowStockThreshold: number;
+    weightGrams: number;
+  }[];
 };
 
 export async function loadProductEdit(ctx: Ctx, id: string): Promise<{ product: ProductEdit; categories: { id: string; label: string }[] } | null> {
@@ -380,7 +419,16 @@ export async function loadProductEdit(ctx: Ctx, id: string): Promise<{ product: 
         photoAlt: p.art.photoAlt ?? "",
         images: [],
         art: null,
-        variants: p.variants.map((v) => ({ id: v.id, label: v.label, sku: v.sku, price: v.price, compareAt: v.compareAt ?? null, stock: v.stock, lowStockThreshold: 5, weightGrams: v.weightGrams })),
+        variants: p.variants.map((v) => ({
+          id: v.id,
+          label: v.label,
+          sku: v.sku,
+          price: v.price,
+          compareAt: v.compareAt ?? null,
+          stock: v.stock,
+          lowStockThreshold: 5,
+          weightGrams: v.weightGrams,
+        })),
       },
     };
   }
@@ -408,7 +456,16 @@ export async function loadProductEdit(ctx: Ctx, id: string): Promise<{ product: 
       photoAlt: img?.alt ?? p.art?.photoAlt ?? "",
       variants: p.variants
         .filter((v) => !v.archived)
-        .map((v) => ({ id: v.id, label: v.label, sku: v.sku, price: v.price, compareAt: v.compareAt, stock: v.stock, lowStockThreshold: v.lowStockThreshold, weightGrams: v.weightGrams })),
+        .map((v) => ({
+          id: v.id,
+          label: v.label,
+          sku: v.sku,
+          price: v.price,
+          compareAt: v.compareAt,
+          stock: v.stock,
+          lowStockThreshold: v.lowStockThreshold,
+          weightGrams: v.weightGrams,
+        })),
       art: p.art ?? null,
       images: p.images.map((i) => ({ url: i.url, alt: i.alt, publicId: i.publicId, width: i.width, height: i.height })),
     },
@@ -552,7 +609,9 @@ export async function loadInventory(ctx: Ctx, q: { low: boolean; search: string 
 
 export type CouponRow = PreviewCoupon;
 
-export async function loadCoupons(ctx: Ctx): Promise<{ coupons: CouponRow[]; products: { id: string; name: string }[]; categories: { id: string; label: string }[] }> {
+export async function loadCoupons(
+  ctx: Ctx,
+): Promise<{ coupons: CouponRow[]; products: { id: string; name: string }[]; categories: { id: string; label: string }[] }> {
   if (ctx.mode === "preview") {
     return {
       coupons: previewCoupons,
@@ -601,23 +660,22 @@ export async function loadReviews(ctx: Ctx, q: { status?: string; rating?: numbe
   }
   const rows = unwrap(await adminReviews({ status: q.status, rating: q.rating, page: q.page, pageSize: REVIEWS_PAGE }));
   return {
-    reviews: rows
-      .map(({ review: r, productName, productSlug }) => ({
-        id: r.id,
-        productId: r.productId,
-        productName,
-        productSlug,
-        authorName: r.authorName,
-        rating: r.rating,
-        title: r.title,
-        body: r.body,
-        status: r.status,
-        adminReply: r.adminReply,
-        adminReplyAt: r.adminReplyAt ? iso(r.adminReplyAt) : null,
-        verified: Boolean(r.orderId),
-        photos: (r as { photos?: string[] }).photos ?? [],
-        createdAt: iso(r.createdAt),
-      })),
+    reviews: rows.map(({ review: r, productName, productSlug }) => ({
+      id: r.id,
+      productId: r.productId,
+      productName,
+      productSlug,
+      authorName: r.authorName,
+      rating: r.rating,
+      title: r.title,
+      body: r.body,
+      status: r.status,
+      adminReply: r.adminReply,
+      adminReplyAt: r.adminReplyAt ? iso(r.adminReplyAt) : null,
+      verified: Boolean(r.orderId),
+      photos: (r as { photos?: string[] }).photos ?? [],
+      createdAt: iso(r.createdAt),
+    })),
     hasMore: rows.length >= REVIEWS_PAGE,
   };
 }
@@ -709,7 +767,14 @@ export type TaxonomyItem = {
 
 export async function loadCategories(ctx: Ctx): Promise<TaxonomyItem[]> {
   if (ctx.mode === "preview") {
-    return configCategories.map((c, i) => ({ id: c.id, label: c.label, blurb: c.blurb, photo: c.photo, sort: i, products: seedProducts.filter((p) => p.category === c.id).length }));
+    return configCategories.map((c, i) => ({
+      id: c.id,
+      label: c.label,
+      blurb: c.blurb,
+      photo: c.photo,
+      sort: i,
+      products: seedProducts.filter((p) => p.category === c.id).length,
+    }));
   }
   const [cats, prods] = await Promise.all([adminCategories().then(unwrap), adminProducts({ pageSize: 100 }).then(unwrap)]);
   const full = prods.total <= prods.items.length;
@@ -735,11 +800,25 @@ export async function loadAttribute(ctx: Ctx, key: "audience" | "stage"): Promis
     if (key === "audience")
       return {
         attributeLabel: "Department",
-        items: configAudiences.map((a, i) => ({ id: a.id, label: a.label, blurb: "", photo: a.photo, sort: i, products: seedProducts.filter((p) => p.audience.includes(a.id)).length })),
+        items: configAudiences.map((a, i) => ({
+          id: a.id,
+          label: a.label,
+          blurb: "",
+          photo: a.photo,
+          sort: i,
+          products: seedProducts.filter((p) => p.audience.includes(a.id)).length,
+        })),
       };
     return {
       attributeLabel: "Range",
-      items: configStages.map((s, i) => ({ id: s.id, label: s.label, blurb: "", photo: null, sort: i, products: seedProducts.filter((p) => (p.stages as string[]).includes(s.id)).length })),
+      items: configStages.map((s, i) => ({
+        id: s.id,
+        label: s.label,
+        blurb: "",
+        photo: null,
+        sort: i,
+        products: seedProducts.filter((p) => (p.stages as string[]).includes(s.id)).length,
+      })),
     };
   }
   const attrs = unwrap(await adminAttributes());
@@ -783,7 +862,19 @@ export async function loadPayments(ctx: Ctx): Promise<{ providers: PaymentProvid
       const p = previewProviders.find((x) => x.id === plugin.id);
       const fields =
         p?.fields ??
-        plugin.settingsSchema.map((f) => ({ key: f.key, label: f.label, type: f.type, required: Boolean(f.required), options: f.options, help: f.help, env: f.env, value: null, hint: null, set: false, source: null }));
+        plugin.settingsSchema.map((f) => ({
+          key: f.key,
+          label: f.label,
+          type: f.type,
+          required: Boolean(f.required),
+          options: f.options,
+          help: f.help,
+          env: f.env,
+          value: null,
+          hint: null,
+          set: false,
+          source: null,
+        }));
       const missing = p?.missing ?? plugin.settingsSchema.filter((f) => f.required).map((f) => f.key);
       const enabled = p?.enabled ?? false;
       return {
@@ -831,7 +922,16 @@ export async function loadCategoryOptions(ctx: Ctx) {
 
 // ------------------------------------------------------------- activity log
 
-export type AuditRow = { id: string; at: string; actorEmail: string | null; action: string; entity: string | null; entityId: string | null; data: unknown; ip: string | null };
+export type AuditRow = {
+  id: string;
+  at: string;
+  actorEmail: string | null;
+  action: string;
+  entity: string | null;
+  entityId: string | null;
+  data: unknown;
+  ip: string | null;
+};
 export type AuditQuery = { action?: string; search?: string; from?: string; to?: string; page: number };
 export const AUDIT_PAGE = 50;
 
@@ -842,7 +942,16 @@ function previewAudit(): AuditRow[] {
   for (const o of previewOrders)
     for (const e of o.events)
       if (e.actor === "admin" && e.status)
-        rows.push({ id: `${o.id}-${e.at}`, at: e.at, actorEmail: owner, action: e.status === "cancelled" ? "order.cancel" : "order.status", entity: "order", entityId: o.number, data: { to: e.status, ...(e.note ? { note: e.note } : {}) }, ip: "81.2.69.160" });
+        rows.push({
+          id: `${o.id}-${e.at}`,
+          at: e.at,
+          actorEmail: owner,
+          action: e.status === "cancelled" ? "order.cancel" : "order.status",
+          entity: "order",
+          entityId: o.number,
+          data: { to: e.status, ...(e.note ? { note: e.note } : {}) },
+          ip: "81.2.69.160",
+        });
   const now = Date.parse(PREVIEW_NOW);
   const extra: [number, string, string, string, unknown][] = [
     [0.4, "2fa.verify", "user", "owner", {}],
@@ -853,7 +962,16 @@ function previewAudit(): AuditRow[] {
     [8.2, "payment.update", "payment_provider", "paypal", { fields: ["enabled"] }],
   ];
   for (const [days, action, entity, entityId, data] of extra)
-    rows.push({ id: `x-${action}-${days}`, at: new Date(now - days * 86_400_000).toISOString(), actorEmail: owner, action, entity, entityId, data, ip: "81.2.69.160" });
+    rows.push({
+      id: `x-${action}-${days}`,
+      at: new Date(now - days * 86_400_000).toISOString(),
+      actorEmail: owner,
+      action,
+      entity,
+      entityId,
+      data,
+      ip: "81.2.69.160",
+    });
   return rows.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 
@@ -873,7 +991,11 @@ export async function loadAudit(ctx: Ctx, q: AuditQuery): Promise<{ items: Audit
         (to === null || Date.parse(r.at) <= to),
     );
     const start = (q.page - 1) * AUDIT_PAGE;
-    return { items: list.slice(start, start + AUDIT_PAGE), total: list.length, actions: [...counts].map(([action, count]) => ({ action, count })).sort((a, b) => a.action.localeCompare(b.action)) };
+    return {
+      items: list.slice(start, start + AUDIT_PAGE),
+      total: list.length,
+      actions: [...counts].map(([action, count]) => ({ action, count })).sort((a, b) => a.action.localeCompare(b.action)),
+    };
   }
   const r = unwrap(
     await adminAudit({
@@ -886,7 +1008,16 @@ export async function loadAudit(ctx: Ctx, q: AuditQuery): Promise<{ items: Audit
     }),
   );
   return {
-    items: r.items.map((x) => ({ id: String(x.id), at: iso(x.at), actorEmail: x.actorEmail, action: x.action, entity: x.entity, entityId: x.entityId, data: x.data, ip: x.ip })),
+    items: r.items.map((x) => ({
+      id: String(x.id),
+      at: iso(x.at),
+      actorEmail: x.actorEmail,
+      action: x.action,
+      entity: x.entity,
+      entityId: x.entityId,
+      data: x.data,
+      ip: x.ip,
+    })),
     total: r.total,
     actions: r.actions,
   };
@@ -1000,7 +1131,16 @@ export type DatabaseStatus = {
 };
 
 export async function loadDatabaseStatus(ctx: Ctx): Promise<DatabaseStatus> {
-  const empty: DatabaseStatus = { connected: false, kind: null, host: null, database: null, latencyMs: null, migrationsUpToDate: null, productCount: null, lastCheckedAt: null };
+  const empty: DatabaseStatus = {
+    connected: false,
+    kind: null,
+    host: null,
+    database: null,
+    latencyMs: null,
+    migrationsUpToDate: null,
+    productCount: null,
+    lastCheckedAt: null,
+  };
   if (ctx.mode === "preview") return empty;
   // TODO(backend): switch to adminDatabaseStatus() from src/server/admin/pages.ts once it exists.
   const r = await adminCall<Partial<DatabaseStatus> & { lastCheckedAt?: unknown }>("GET", "database");

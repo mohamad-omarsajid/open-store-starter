@@ -36,7 +36,10 @@ export const categoryInput = z.object({
 
 async function reindexAll(db: DB, where?: ReturnType<typeof eq>) {
   const ids = await db.select({ id: s.products.id }).from(s.products).where(where);
-  for (const { id } of ids) await refreshSearchText(db, id);
+  // One transaction: one commit for the whole batch instead of one per product.
+  await db.transaction(async (tx) => {
+    for (const { id } of ids) await refreshSearchText(tx, id);
+  });
   await refreshSearchTerms(db);
 }
 
@@ -116,7 +119,10 @@ export async function upsertAttributeValue(db: DB, key: string, input: z.infer<t
     .returning();
   // Labels are part of the search field.
   const linked = await db.select({ id: s.productAttributeValues.productId }).from(s.productAttributeValues).where(eq(s.productAttributeValues.valueId, id));
-  for (const l of linked) await refreshSearchText(db, l.id);
+  if (linked.length)
+    await db.transaction(async (tx) => {
+      for (const l of linked) await refreshSearchText(tx, l.id);
+    });
   await refreshSearchTerms(db);
   return row;
 }

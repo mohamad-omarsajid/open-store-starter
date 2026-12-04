@@ -1,5 +1,6 @@
 "use client";
 
+import { useDeferredValue } from "react";
 import { cornerRadius, fontChoices, type SiteConfig } from "@/config/site";
 import { Toggle } from "../form-kit";
 import { Panel } from "../ui";
@@ -20,6 +21,8 @@ const colours: { key: "ink" | "background" | "panel" | "accent" | "sale" | "line
 
 export function ThemeEditor() {
   const { draft, update } = useSite();
+  // The previews follow a moment behind, so dragging in a colour picker stays smooth.
+  const preview = useDeferredValue(draft);
   const t = draft.theme;
   const set = (patch: Partial<SiteConfig["theme"]>) => update((d) => ({ ...d, theme: { ...d.theme, ...patch } }));
   const inkOnBg = contrast(t.ink, t.background);
@@ -57,16 +60,27 @@ export function ThemeEditor() {
               <p className="mt-5 mb-3 text-sm font-semibold">Dark mode colours</p>
               <div className="grid gap-4 sm:grid-cols-2">
                 {colours.map((c) => (
-                  <ColorInput key={c.key} label={c.label} hint={c.hint} value={d[c.key]} onChange={(v) => setDark({ [c.key]: v })} field={`theme.dark.${c.key}`} />
+                  <ColorInput
+                    key={c.key}
+                    label={c.label}
+                    hint={c.hint}
+                    value={d[c.key]}
+                    onChange={(v) => setDark({ [c.key]: v })}
+                    field={`theme.dark.${c.key}`}
+                  />
                 ))}
               </div>
               <ul className="mt-4 space-y-2" aria-live="polite">
                 <ContrastRow ok={contrast(d.ink, d.background) >= 4.5} ratio={contrast(d.ink, d.background)} what="Dark mode: text on the background" />
                 <ContrastRow ok={contrast(d.background, d.ink) >= 4.5} ratio={contrast(d.background, d.ink)} what="Dark mode: button text on buttons" />
-                <ContrastRow ok={contrast(d.sale, d.background) >= 4.5} ratio={contrast(d.sale, d.background)} what="Dark mode: sale prices on the background" />
+                <ContrastRow
+                  ok={contrast(d.sale, d.background) >= 4.5}
+                  ratio={contrast(d.sale, d.background)}
+                  what="Dark mode: sale prices on the background"
+                />
               </ul>
               <div className="mt-5">
-                <ThemePreview config={{ ...draft, theme: { ...t, ...d } }} title="Dark mode preview" />
+                <ThemePreview config={{ ...preview, theme: { ...preview.theme, ...preview.theme.dark } }} title="Dark mode preview" />
               </div>
             </>
           ) : null}
@@ -84,7 +98,10 @@ export function ThemeEditor() {
             <legend className="mb-2 text-sm font-semibold">Corners on buttons, inputs, cards and photos</legend>
             <div className="grid grid-cols-3 gap-2">
               {(["square", "soft", "round"] as const).map((c) => (
-                <label key={c} className={`flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 p-3 text-sm font-semibold ${t.corners === c ? "border-ink" : "border-line"}`}>
+                <label
+                  key={c}
+                  className={`flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 p-3 text-sm font-semibold ${t.corners === c ? "border-ink" : "border-line"}`}
+                >
                   <input type="radio" name="corners" checked={t.corners === c} onChange={() => set({ corners: c })} className="sr-only" />
                   <span aria-hidden className="h-8 w-16 bg-ink" style={{ borderRadius: cornerRadius[c].ui === 999 ? 999 : cornerRadius[c].ui }} />
                   {c[0].toUpperCase() + c.slice(1)}
@@ -93,13 +110,18 @@ export function ThemeEditor() {
             </div>
           </fieldset>
           <div className="mt-5">
-            <Toggle checked={t.uppercaseLabels} onChange={(v) => set({ uppercaseLabels: v })} label="Small labels and buttons in CAPITALS" hint="With wider letter spacing, like most fashion shops." />
+            <Toggle
+              checked={t.uppercaseLabels}
+              onChange={(v) => set({ uppercaseLabels: v })}
+              label="Small labels and buttons in CAPITALS"
+              hint="With wider letter spacing, like most fashion shops."
+            />
           </div>
         </Panel>
       </div>
       <div className="min-w-0">
         <div className="xl:sticky xl:top-6">
-          <ThemePreview config={draft} />
+          <ThemePreview config={preview} />
         </div>
       </div>
     </div>
@@ -113,8 +135,7 @@ function ContrastRow({ ok, ratio, what }: { ok: boolean; ratio: number; what: st
         {ok ? "✓" : "!"}
       </span>
       <span>
-        {what}: {ratio.toFixed(1)}:1{" "}
-        {ok ? "(easy to read)" : "is below 4.5:1, so some people will struggle to read it. Pick a darker or lighter colour."}
+        {what}: {ratio.toFixed(1)}:1 {ok ? "(easy to read)" : "is below 4.5:1, so some people will struggle to read it. Pick a darker or lighter colour."}
       </span>
     </li>
   );
@@ -126,7 +147,10 @@ function FontPicker({ legend, value, onChange }: { legend: string; value: string
       <legend className="mb-2 text-sm font-semibold">{legend}</legend>
       <div className="grid gap-2 sm:grid-cols-2">
         {fontChoices.map((f) => (
-          <label key={f.id} className={`flex cursor-pointer items-center gap-3 rounded-2xl border-2 px-3 py-2.5 ${value === f.id ? "border-ink" : "border-line hover:border-ink/40"}`}>
+          <label
+            key={f.id}
+            className={`flex cursor-pointer items-center gap-3 rounded-2xl border-2 px-3 py-2.5 ${value === f.id ? "border-ink" : "border-line hover:border-ink/40"}`}
+          >
             <input type="radio" name={legend} checked={value === f.id} onChange={() => onChange(f.id)} className="h-5 w-5 shrink-0 accent-ink" />
             <span className="min-w-0">
               <span className="block truncate text-lg" style={{ fontFamily: fontVar(f.id) }}>
@@ -188,7 +212,10 @@ export function ThemePreview({ config, title = "Live preview" }: { config: SiteC
             <div key={p.name}>
               <div className="relative aspect-[4/5]" style={{ background: "var(--p-panel)", borderRadius: r.card }}>
                 {p.was ? (
-                  <span className="absolute left-2 top-2 px-2 py-0.5" style={{ background: "var(--p-accent)", borderRadius: r.ui === 999 ? 999 : r.ui, ...label }}>
+                  <span
+                    className="absolute left-2 top-2 px-2 py-0.5"
+                    style={{ background: "var(--p-accent)", borderRadius: r.ui === 999 ? 999 : r.ui, ...label }}
+                  >
                     Sale
                   </span>
                 ) : null}
@@ -208,7 +235,10 @@ export function ThemePreview({ config, title = "Live preview" }: { config: SiteC
             New this season
           </p>
           <div className="flex flex-wrap gap-2">
-            <span className="inline-flex items-center px-4 py-2.5 font-semibold" style={{ background: "var(--p-ink)", color: "var(--p-bg)", borderRadius: r.ui, ...label }}>
+            <span
+              className="inline-flex items-center px-4 py-2.5 font-semibold"
+              style={{ background: "var(--p-ink)", color: "var(--p-bg)", borderRadius: r.ui, ...label }}
+            >
               Add to bag
             </span>
             <span className="inline-flex items-center px-4 py-2.5 font-semibold" style={{ border: "1px solid var(--p-ink)", borderRadius: r.ui, ...label }}>

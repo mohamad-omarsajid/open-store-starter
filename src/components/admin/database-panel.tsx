@@ -56,7 +56,11 @@ export function DatabasePanel({ status, mode }: { status: Status; mode: "preview
       : state === "none"
         ? { text: "Not configured", cls: "bg-line/70 text-ink" }
         : { text: "Error", cls: "bg-alert-ink text-white" };
-  const temporary = state === "none" || (status.kind ?? "").toLowerCase().includes("pglite") || (status.host ?? "").includes("localhost") || (status.host ?? "").includes("127.0.0.1");
+  const temporary =
+    state === "none" ||
+    (status.kind ?? "").toLowerCase().includes("pglite") ||
+    (status.host ?? "").includes("localhost") ||
+    (status.host ?? "").includes("127.0.0.1");
 
   return (
     <div className="space-y-6">
@@ -66,9 +70,13 @@ export function DatabasePanel({ status, mode }: { status: Status; mode: "preview
           {state === "ok" && status.latencyMs !== null ? <span className="text-[15px] text-ink/70">Answers in {status.latencyMs} ms</span> : null}
         </div>
         {state === "none" ? (
-          <p className="mt-3 text-[15px] text-ink/75">No database is set up, so the admin shows sample data and nothing you change is saved. Follow the steps below to connect one.</p>
+          <p className="mt-3 text-[15px] text-ink/75">
+            No database is set up, so the admin shows sample data and nothing you change is saved. Follow the steps below to connect one.
+          </p>
         ) : state === "error" ? (
-          <p className="mt-3 text-[15px] text-alert-ink">{status.error ?? "The shop can't reach its database."} Check the address in DATABASE_URL and that the database is running.</p>
+          <p className="mt-3 text-[15px] text-alert-ink">
+            {status.error ?? "The shop can't reach its database."} Check the address in DATABASE_URL and that the database is running.
+          </p>
         ) : null}
         {state !== "none" ? (
           <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -105,13 +113,15 @@ export function DatabasePanel({ status, mode }: { status: Status; mode: "preview
           <li>
             <p className="font-semibold">1. Create a Postgres database</p>
             <p className="text-ink/75">
-              A free Neon database works well: sign up at neon.tech, create a project, and copy its connection string (it starts with postgresql://). Any Postgres 15 or newer works too.
+              A free Neon database works well: sign up at neon.tech, create a project, and copy its connection string (it starts with postgresql://). Any
+              Postgres 15 or newer works too.
             </p>
           </li>
           <li>
             <p className="font-semibold">2. Put its address in the server&apos;s settings</p>
             <p className="text-ink/75">
-              Where your shop runs (your hosting dashboard&apos;s environment variables, or the .env.local file on your computer), add a setting called DATABASE_URL and paste the connection string as its value. Keep it there only: never paste it into this admin, an email or a chat.
+              Where your shop runs (your hosting dashboard&apos;s environment variables, or the .env.local file on your computer), add a setting called
+              DATABASE_URL and paste the connection string as its value. Keep it there only: never paste it into this admin, an email or a chat.
             </p>
             <CopyText text="DATABASE_URL" label="the setting name" />
           </li>

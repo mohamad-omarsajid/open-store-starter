@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { siteDefaults, type SiteConfig } from "@/config/site";
 import { ConfirmButton } from "../confirm";
 import { SubmitFeedback, useAdminMode, useAdminSubmit, useAdminToast, useUnsavedGuard } from "../form-kit";
@@ -26,11 +26,30 @@ type Ctx = {
 };
 
 const SiteCtx = createContext<Ctx | null>(null);
+type ErrorsCtx = Pick<Ctx, "problems" | "showErrors" | "errorFor">;
+const ErrCtx = createContext<ErrorsCtx | null>(null);
 
 export function useSite() {
   const c = useContext(SiteCtx);
   if (!c) throw new Error("useSite must be used inside AppearanceProvider");
   return c;
+}
+
+/** Only the error state: fields use this, so they don't re-render on every keystroke elsewhere. */
+export function useSiteErrors() {
+  const c = useContext(ErrCtx);
+  if (!c) throw new Error("useSiteErrors must be used inside AppearanceProvider");
+  return c;
+}
+
+const noError = () => null;
+
+/** True when any part of the draft differs from the saved one (only changed parts are compared in full). */
+function differs(a: SiteConfig, b: SiteConfig) {
+  if (a === b) return false;
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof SiteConfig>;
+  for (const k of keys) if (a[k] !== b[k] && JSON.stringify(a[k]) !== JSON.stringify(b[k])) return true;
+  return false;
 }
 
 const pageNames: Record<SiteProblem["page"], string> = {
@@ -65,10 +84,21 @@ function fromServer(path: string, message: string): SiteProblem {
  * One shared draft for every Appearance page: switch between Brand, Theme,
  * Home page… without losing edits, then save everything in one go.
  */
-export function AppearanceProvider({ initial: raw, catalog: rawCatalog, children }: { initial: SiteConfig; catalog?: CatalogTiles; children: React.ReactNode }) {
+export function AppearanceProvider({
+  initial: raw,
+  catalog: rawCatalog,
+  children,
+}: {
+  initial: SiteConfig;
+  catalog?: CatalogTiles;
+  children: React.ReactNode;
+}) {
   // Older saves may miss lists; repair them once so every editor can rely on arrays.
   const [initial] = useState(() => normalizeSite(raw));
-  const catalog: CatalogTiles = { categories: rawCatalog?.categories ?? [], departments: rawCatalog?.departments ?? [] };
+  const catalog = useMemo<CatalogTiles>(
+    () => ({ categories: rawCatalog?.categories ?? [], departments: rawCatalog?.departments ?? [] }),
+    [rawCatalog?.categories, rawCatalog?.departments],
+  );
   const mode = useAdminMode();
   const toast = useAdminToast();
   const [baseline, setBaseline] = useState(initial);
@@ -76,35 +106,53 @@ export function AppearanceProvider({ initial: raw, catalog: rawCatalog, children
   const [showErrors, setShowErrors] = useState(false);
   const [serverProblems, setServerProblems] = useState<SiteProblem[]>([]);
   const [justSaved, setJustSaved] = useState(false);
-  const save = useAdminSubmit(async (input: SiteConfig, code: string | undefined, m: "preview" | "live") => {
-    const r = await submitSite(input, code, m);
-    if (r.ok) {
-      setBaseline(input);
-      setServerProblems([]);
-      setJustSaved(true);
-    } else if (r.details?.length) {
-      setServerProblems(r.details.map((d) => fromServer(d.path, d.message)));
-      setShowErrors(true);
-    }
-    return r;
-  });
+  const save = useAdminSubmit(
+    async (input: SiteConfig, code: string | undefined, m: "preview" | "live") => {
+      const r = await submitSite(input, code, m);
+      if (r.ok) {
+        setBaseline(input);
+        setServerProblems([]);
+        setJustSaved(true);
+      } else if (r.details?.length) {
+        setServerProblems(r.details.map((d) => fromServer(d.path, d.message)));
+        setShowErrors(true);
+      }
+      return r;
+      // The draft already is what was saved, so there's no server data to reload.
+    },
+    { refresh: false },
+  );
 
-  const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(baseline), [draft, baseline]);
-  const local = useMemo(() => validateSite(draft), [draft]);
+  // Typing and dragging stay instant: the unsaved check and validation follow a moment
+  // behind (React runs them when the browser is free), and only for the changed parts.
+  const lazy = useDeferredValue(draft);
+  const dirty = useMemo(() => differs(lazy, baseline), [lazy, baseline]);
+  const local = useMemo(() => validateSite(lazy), [lazy]);
   const problems = useMemo(() => [...local, ...serverProblems.filter((s) => !local.some((l) => l.field === s.field))], [local, serverProblems]);
   useUnsavedGuard(dirty, "/admin/appearance");
+
+  // Kept in a ref so update() never changes identity.
+  const saveRef = useRef(save);
+  useEffect(() => {
+    saveRef.current = save;
+  });
+  // Every editor updates immutably (spreads), so the draft is never deep-copied here:
+  // unchanged parts keep their identity, which keeps re-renders and comparisons cheap.
+  const update = useCallback((fn: (d: SiteConfig) => SiteConfig) => {
+    setDraft((d) => fn(d));
+    setJustSaved(false);
+    if (saveRef.current.state.kind === "done") saveRef.current.reset();
+  }, []);
+  const errorFor = useMemo(() => (showErrors ? (field: string) => problems.find((p) => p.field === field)?.message ?? null : noError), [showErrors, problems]);
+  const errors = useMemo<ErrorsCtx>(() => ({ problems, showErrors, errorFor }), [problems, showErrors, errorFor]);
 
   const value: Ctx = {
     draft,
     catalog,
-    update: (fn) => {
-      setDraft((d) => fn(structuredClone(d)));
-      setJustSaved(false);
-      if (save.state.kind === "done") save.reset();
-    },
+    update,
     problems,
     showErrors,
-    errorFor: (field) => (showErrors ? (problems.find((p) => p.field === field)?.message ?? null) : null),
+    errorFor,
     resetPart: async (part) => {
       const r = await resetSitePart(part, mode);
       if (!r.ok) return r.message;
@@ -122,10 +170,14 @@ export function AppearanceProvider({ initial: raw, catalog: rawCatalog, children
 
   return (
     <SiteCtx.Provider value={value}>
-      {children}
+      <ErrCtx.Provider value={errors}>{children}</ErrCtx.Provider>
       {dirty || save.state.kind !== "idle" ? (
         <div className="sticky bottom-3 z-30 mt-8">
-          <div role="region" aria-label="Unsaved changes" className="animate-fade rounded-[20px] border-2 border-ink bg-white p-3 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.35)] sm:px-5">
+          <div
+            role="region"
+            aria-label="Unsaved changes"
+            className="animate-fade rounded-[20px] border-2 border-ink bg-white p-3 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.35)] sm:px-5"
+          >
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <p className="min-w-0 flex-1 font-semibold">{dirty ? "Unsaved changes" : justSaved ? "Saved. The shop shows it now." : "All changes saved"}</p>
               {!dirty && justSaved ? (
@@ -154,7 +206,8 @@ export function AppearanceProvider({ initial: raw, catalog: rawCatalog, children
                     onClick={() => {
                       setShowErrors(true);
                       setServerProblems([]);
-                      if (local.length) return;
+                      // Check the very latest draft (validation above may be a moment behind).
+                      if (validateSite(draft).length) return;
                       save.run(draft);
                     }}
                     className={btn.primary}
@@ -218,7 +271,9 @@ export function ResetPart({ part, label }: { part: SitePart; label: string }) {
         body={
           <p>
             {label} goes back to how the store first looked.{" "}
-            {mode === "live" ? "This is saved straight away and shows on the shop. Your other unsaved changes stay in the draft." : "Your other changes stay, and nothing is saved until you press Save."}
+            {mode === "live"
+              ? "This is saved straight away and shows on the shop. Your other unsaved changes stay in the draft."
+              : "Your other changes stay, and nothing is saved until you press Save."}
           </p>
         }
         confirmLabel={`Reset ${label.toLowerCase()}`}
@@ -226,7 +281,11 @@ export function ResetPart({ part, label }: { part: SitePart; label: string }) {
         className={btn.small}
         tone="neutral"
       />
-      {error ? <span role="alert" className="text-sm font-semibold text-alert-ink">{error}</span> : null}
+      {error ? (
+        <span role="alert" className="text-sm font-semibold text-alert-ink">
+          {error}
+        </span>
+      ) : null}
     </span>
   );
 }

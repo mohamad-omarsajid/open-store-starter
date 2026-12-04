@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { sql } from "drizzle-orm";
 import { getDb, hasDatabase } from "@/db";
-import { rows } from "@/db/types";
+import { rowsOf } from "@/db/types";
 import { products as seedProducts } from "@/data/seed";
 import { audiences, categories } from "@/config/store";
 import { CATALOG_TAG } from "./cache";
@@ -35,9 +35,9 @@ export async function getSitemapEntries(): Promise<SitemapEntry[]> {
   }
   const db = getDb();
   const [prods, cats, depts, pagesList] = await Promise.all([
-    rows<{ slug: string; updated_at: Date | string }>(await db.execute(sql`select slug, updated_at from products where status = 'active' order by slug`)),
-    rows<{ id: string; updated_at: Date | string }>(await db.execute(sql`select id, updated_at from categories order by sort`)),
-    rows<{ slug: string }>(await db.execute(sql`select slug from attribute_values where attribute_id = 'audience' order by sort`)),
+    rowsOf<{ slug: string; updated_at: Date | string }>(db.execute(sql`select slug, updated_at from products where status = 'active' order by slug`)),
+    rowsOf<{ id: string; updated_at: Date | string }>(db.execute(sql`select id, updated_at from categories order by sort`)),
+    rowsOf<{ slug: string }>(db.execute(sql`select slug from attribute_values where attribute_id = 'audience' order by sort`)),
     listPublishedPages(db),
   ]);
   return [

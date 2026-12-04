@@ -20,7 +20,13 @@ export function SalesOverTime({ cur, prev }: { cur: { day: string; orders: numbe
   const every = Math.ceil(n / 10);
   return (
     <figure>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-48 w-full" role="img" aria-label="Revenue per day. The table below has the numbers.">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        preserveAspectRatio="none"
+        className="h-48 w-full"
+        role="img"
+        aria-label="Revenue per day. The table below has the numbers."
+      >
         {[0.25, 0.5, 0.75, 1].map((f) => (
           <line key={f} x1="0" x2={W} y1={y(max * f)} y2={y(max * f)} stroke="var(--color-line)" vectorEffect="non-scaling-stroke" />
         ))}
@@ -78,7 +84,13 @@ export function SalesOverTime({ cur, prev }: { cur: { day: string; orders: numbe
 }
 
 /** Horizontal bars: one row per item, value written beside the bar. */
-export function BarList({ items, empty = "Nothing in this period." }: { items: { key: string; label: string; value: number; note?: string }[]; empty?: string }) {
+export function BarList({
+  items,
+  empty = "Nothing in this period.",
+}: {
+  items: { key: string; label: string; value: number; note?: string }[];
+  empty?: string;
+}) {
   if (!items.length) return <p className="text-ink/65">{empty}</p>;
   const max = Math.max(1, ...items.map((i) => i.value));
   return (
@@ -106,7 +118,13 @@ export function SplitBar({ a, b }: { a: { label: string; value: number; sub: str
   const wa = (a.value / total) * 100;
   return (
     <div>
-      <svg viewBox="0 0 100 10" preserveAspectRatio="none" className="h-5 w-full overflow-hidden rounded-full" role="img" aria-label={`${a.label} ${Math.round(wa)}%, ${b.label} ${100 - Math.round(wa)}%`}>
+      <svg
+        viewBox="0 0 100 10"
+        preserveAspectRatio="none"
+        className="h-5 w-full overflow-hidden rounded-full"
+        role="img"
+        aria-label={`${a.label} ${Math.round(wa)}%, ${b.label} ${100 - Math.round(wa)}%`}
+      >
         <rect width="100" height="10" fill="var(--color-lilac)" />
         <rect width={wa} height="10" fill="var(--color-brand)" />
       </svg>

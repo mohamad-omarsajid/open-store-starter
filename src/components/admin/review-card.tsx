@@ -6,6 +6,7 @@ import { SubmitFeedback, useAdminSubmit } from "./form-kit";
 import { submitReviewReply, submitReviewStatus } from "./submit";
 import { btn, input } from "./ui";
 import { fmt } from "./format";
+import { sized } from "@/lib/image-loader";
 
 export type ReviewItem = {
   id: string;
@@ -62,7 +63,11 @@ export function ReviewCard({ r }: { r: ReviewItem }) {
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink/65">
         <Stars n={r.rating} />
         <span className="font-semibold text-ink">{r.authorName}</span>
-        {r.verified ? <span className="rounded-full bg-brand-soft px-2 text-xs font-bold text-brand-deep">Verified buyer</span> : <span className="text-xs">Not linked to an order</span>}
+        {r.verified ? (
+          <span className="rounded-full bg-brand-soft px-2 text-xs font-bold text-brand-deep">Verified buyer</span>
+        ) : (
+          <span className="text-xs">Not linked to an order</span>
+        )}
         <span>{fmt.date(r.createdAt)}</span>
       </div>
       {/* The customer's words are shown as written: never editable here. */}
@@ -161,9 +166,14 @@ function PhotoThumbs({ photos, author }: { photos: string[]; author: string }) {
       <ul className="mt-3 flex flex-wrap gap-2" aria-label="Customer photos">
         {photos.map((p, i) => (
           <li key={p}>
-            <button type="button" onClick={() => setOpen(i)} className="block h-20 w-20 overflow-hidden rounded-xl bg-surface" aria-label={`Enlarge photo ${i + 1} from ${author}`}>
+            <button
+              type="button"
+              onClick={() => setOpen(i)}
+              className="block h-20 w-20 overflow-hidden rounded-xl bg-surface"
+              aria-label={`Enlarge photo ${i + 1} from ${author}`}
+            >
               {/* eslint-disable-next-line @next/next/no-img-element -- customer upload thumbnail */}
-              <img src={p} alt="" className="h-full w-full object-cover" />
+              <img src={sized(p, 256)} alt="" className="h-full w-full object-cover" />
             </button>
           </li>
         ))}
@@ -178,8 +188,12 @@ function PhotoThumbs({ photos, author }: { photos: string[]; author: string }) {
         {open !== null ? (
           <div className="relative">
             {/* eslint-disable-next-line @next/next/no-img-element -- customer upload, full size */}
-            <img src={photos[open]} alt={`Photo ${open + 1} from ${author}`} className="max-h-[80dvh] w-full object-contain" />
-            <button type="button" onClick={() => setOpen(null)} className="absolute right-3 top-3 rounded-full bg-white px-3 py-1.5 text-sm font-semibold shadow">
+            <img src={sized(photos[open], 1600)} alt={`Photo ${open + 1} from ${author}`} className="max-h-[80dvh] w-full object-contain" />
+            <button
+              type="button"
+              onClick={() => setOpen(null)}
+              className="absolute right-3 top-3 rounded-full bg-white px-3 py-1.5 text-sm font-semibold shadow"
+            >
               Close
             </button>
           </div>

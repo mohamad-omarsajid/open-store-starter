@@ -18,9 +18,16 @@ export default function imageLoader({ src, width, quality }: { src: string; widt
     const sizes = id ? local[id] : undefined;
     if (sizes?.length) {
       const w = sizes.find((s) => s >= width) ?? sizes[sizes.length - 1];
-      return `/demo/${id}-${w}.webp?w=${width}`; // ?w= only tells next/image which size was asked for
+      // Same file for every width it covers, with no extra query: the browser downloads it once
+      // even when two places ask for slightly different widths (e.g. the preload and the <img>).
+      return `/demo/${id}-${w}.webp`;
     }
     return `${src.split("?")[0]}?w=${width}&q=${quality ?? 60}&fm=webp&fit=crop`;
   }
   return src;
+}
+
+/** A photo URL at about this width, for plain <img> previews (the admin): never the full-size original. */
+export function sized(src: string, width: number) {
+  return imageLoader({ src, width });
 }

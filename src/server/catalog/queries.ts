@@ -8,7 +8,7 @@
  */
 import { sql, type SQL } from "drizzle-orm";
 import type { DB } from "@/db/types";
-import { rows } from "@/db/types";
+import { rows, rowsOf } from "@/db/types";
 import type { Product, ProductArtSpec, ProductCardData, Review, Variant } from "@/data/types";
 import type { FilterState } from "@/lib/filters";
 import { normalize, parsePriceQuery, tsWords } from "../search/text";
@@ -73,36 +73,47 @@ function toProduct(r: Row, reviews: Review[] = []): StoreProduct {
   };
 }
 
-/** One query shape for every product read: product + live variants + attribute slugs. */
-function productQuery(opts: { where?: SQL[]; rank?: SQL; orderBy?: SQL; limit?: number } = {}) {
+/**
+ * One query shape for every product read: product + live variants + attribute slugs.
+ * Variants and attributes are gathered per product (lateral joins on indexed product_id),
+ * so reading one product or a short list never aggregates the whole catalogue.
+ * lean: only what filters and counting need (no variant list), for result counts.
+ */
+function productQuery(opts: { where?: SQL[]; rank?: SQL; orderBy?: SQL; limit?: number; lean?: boolean } = {}) {
   const where = [sql`p.status = 'active'`, sql`v.variants is not null`, ...(opts.where ?? [])];
-  return sql`
-    with v as (
-      select product_id,
+  const joins = sql`
+    from products p
+    left join lateral (
+      select
         min(price) as min_price,
         sum(stock)::int as total_stock,
         bool_or(compare_at is not null and compare_at > price) as on_sale,
-        json_agg(json_build_object(
+        ${
+          opts.lean
+            ? sql`case when count(*) > 0 then 1 end`
+            : sql`json_agg(json_build_object(
           'id', id, 'label', label, 'sku', sku, 'price', price, 'compareAt', compare_at,
           'stock', stock, 'weightGrams', weight_grams
-        ) order by sort, id) as variants
-      from variants where archived = false group by product_id
-    ), a as (
-      select pav.product_id,
+        ) order by sort, id)`
+        } as variants
+      from variants where product_id = p.id and archived = false
+    ) v on true
+    left join lateral (
+      select
         array_agg(av.slug order by av.sort) filter (where av.attribute_id = 'audience') as audience,
         array_agg(av.slug order by av.sort) filter (where av.attribute_id = 'stage') as stages
       from product_attribute_values pav join attribute_values av on av.id = pav.value_id
-      group by pav.product_id
-    )
+      where pav.product_id = p.id
+    ) a on true
+    where ${sql.join(where, sql` and `)}`;
+  if (opts.lean) return sql`select count(*)::int as n ${joins}`;
+  return sql`
     select p.id, p.slug, p.name, p.brand, p.category_id, p.summary, p.description, p.details, p.tags, p.keywords,
       p.option_name, p.art, p.rating_avg, p.review_count, p.popularity, p.created_at,
       p.featured, p.seo_title, p.seo_description, p.seo_keywords,
       v.variants, a.audience, a.stages, v.min_price, v.total_stock, v.on_sale
       ${opts.rank ? sql`, ${opts.rank} as rank` : sql``}
-    from products p
-    left join v on v.product_id = p.id
-    left join a on a.product_id = p.id
-    where ${sql.join(where, sql` and `)}
+    ${joins}
     order by ${opts.orderBy ?? sql`p.popularity desc, p.id`}
     ${opts.limit ? sql`limit ${opts.limit}` : sql``}
   `;
@@ -114,21 +125,22 @@ async function cards(db: DB, q: SQL): Promise<ProductCardData[]> {
 
 /** Expands each query word to itself (as a prefix) plus close spellings from the vocabulary. */
 async function expandWords(db: DB, words: string[]): Promise<string[][]> {
-  const out: string[][] = [];
-  for (const w of words) {
-    const alts = new Set([w]);
-    if (w.length >= 4) {
-      const close = rows<{ word: string }>(
-        await db.execute(sql`
-          select word from search_terms
-          where word % ${w} and similarity(word, ${w}) >= ${w.length >= 7 ? 0.3 : 0.35}
-          order by similarity(word, ${w}) desc, ndoc desc limit 5`),
-      );
-      close.forEach((c) => alts.add(c.word));
-    }
-    out.push(Array.from(alts));
-  }
-  return out;
+  // Every word looked up at once.
+  return Promise.all(
+    words.map(async (w) => {
+      const alts = new Set([w]);
+      if (w.length >= 4) {
+        const close = await rowsOf<{ word: string }>(
+          db.execute(sql`
+            select word from search_terms
+            where word % ${w} and similarity(word, ${w}) >= ${w.length >= 7 ? 0.3 : 0.35}
+            order by similarity(word, ${w}) desc, ndoc desc limit 5`),
+        );
+        close.forEach((c) => alts.add(c.word));
+      }
+      return Array.from(alts);
+    }),
+  );
 }
 
 const tsTerm = (w: string, prefix: boolean) => `${w.replace(/[^\p{L}\p{N}]/gu, "")}${prefix ? ":*" : ""}`;
@@ -221,8 +233,15 @@ export async function listProducts(db: DB, f: FilterState, limit = 200): Promise
   );
 }
 
+/** How many products match (same rules as listProducts, but counted in the database). */
 export async function countProducts(db: DB, f: FilterState) {
-  return (await listProducts(db, f, 1000)).length;
+  const countOf = async (where: SQL[]) => rows<{ n: number }>(await db.execute(productQuery({ where, lean: true })))[0]?.n ?? 0;
+  const { where, text } = await buildWhere(db, f);
+  const n = await countOf(where);
+  if (n || !text) return n;
+  const fuzzy = await buildWhere(db, { ...f, q: undefined });
+  fuzzy.where.push(sql`word_similarity(${text}, p.search_text) >= 0.45`);
+  return countOf(fuzzy.where);
 }
 
 export async function getProduct(db: DB, slug: string): Promise<StoreProduct | undefined> {
@@ -306,11 +325,8 @@ export async function deals(db: DB, limit = 4) {
 
 export async function topForAudience(db: DB, limit = 4): Promise<Record<string, ProductCardData[]>> {
   const values = rows<{ slug: string }>(await db.execute(sql`select slug from attribute_values where attribute_id = 'audience' order by sort`));
-  const out: Record<string, ProductCardData[]> = {};
-  for (const { slug } of values) {
-    out[slug] = await cards(db, productQuery({ where: [sql`${slug} = any(a.audience)`], limit }));
-  }
-  return out;
+  const lists = await Promise.all(values.map(({ slug }) => cards(db, productQuery({ where: [sql`${slug} = any(a.audience)`], limit }))));
+  return Object.fromEntries(values.map(({ slug }, i) => [slug, lists[i]]));
 }
 
 export async function related(db: DB, p: Pick<Product, "id" | "audience" | "category">, limit = 4) {
@@ -337,13 +353,18 @@ export async function didYouMean(db: DB, q: string): Promise<string[]> {
     .split(" ")
     .filter((w) => w.length > 3)
     .slice(0, 5);
+  // All words at once (the vocabulary is small, so a plain similarity filter is fine).
+  const lists = await Promise.all(
+    words.map((w) =>
+      rowsOf<{ word: string }>(
+        db.execute(sql`
+          select word from search_terms where word <> ${w} and similarity(word, ${w}) >= 0.25
+          order by similarity(word, ${w}) desc, ndoc desc limit 3`),
+      ),
+    ),
+  );
   const out = new Set<string>();
-  for (const w of words) {
-    const close = rows<{ word: string }>(
-      await db.execute(sql`
-        select word from search_terms where word <> ${w} and similarity(word, ${w}) >= 0.25
-        order by similarity(word, ${w}) desc, ndoc desc limit 3`),
-    );
+  for (const close of lists) {
     close.forEach((c) => out.add(c.word));
     if (out.size >= 4) break;
   }
@@ -355,10 +376,10 @@ export async function suggest(db: DB, q: string) {
   const nq = normalize(q);
   const like = `%${nq}%`;
   const [brands, cats] = await Promise.all([
-    rows<{ brand: string }>(
-      await db.execute(sql`select distinct brand from products where status = 'active' and lower(brand) like ${like} order by brand limit 2`),
+    rowsOf<{ brand: string }>(
+      db.execute(sql`select distinct brand from products where status = 'active' and lower(brand) like ${like} order by brand limit 2`),
     ),
-    rows<{ id: string; label: string }>(await db.execute(sql`select id, label from categories where lower(label) like ${like} order by sort limit 2`)),
+    rowsOf<{ id: string; label: string }>(db.execute(sql`select id, label from categories where lower(label) like ${like} order by sort limit 2`)),
   ]);
   return {
     products: results.slice(0, 5).map(({ slug, name, brand, art, fromPrice }) => ({ slug, name, brand, art, fromPrice })),
@@ -371,7 +392,7 @@ export async function suggest(db: DB, q: string) {
 /** Categories and generic attributes with their (renamable) labels, for filters and menus. */
 export async function getTaxonomy(db: DB) {
   const [cats, attrs, values] = await Promise.all([
-    rows<{
+    rowsOf<{
       id: string;
       label: string;
       blurb: string;
@@ -380,13 +401,13 @@ export async function getTaxonomy(db: DB) {
       seoDescription: string | null;
       seoKeywords: string | null;
     }>(
-      await db.execute(
+      db.execute(
         sql`select id, label, blurb, photo, seo_title as "seoTitle", seo_description as "seoDescription", seo_keywords as "seoKeywords" from categories order by sort, label`,
       ),
     ),
-    rows<{ id: string; key: string; label: string }>(await db.execute(sql`select id, key, label from attributes order by sort`)),
-    rows<{ attribute_id: string; slug: string; label: string; single: string | null; photo: string | null }>(
-      await db.execute(sql`select attribute_id, slug, label, single, photo from attribute_values order by sort`),
+    rowsOf<{ id: string; key: string; label: string }>(db.execute(sql`select id, key, label from attributes order by sort`)),
+    rowsOf<{ attribute_id: string; slug: string; label: string; single: string | null; photo: string | null }>(
+      db.execute(sql`select attribute_id, slug, label, single, photo from attribute_values order by sort`),
     ),
   ]);
   return {

@@ -36,7 +36,10 @@ export async function requireAdmin(path: string = "/admin"): Promise<AdminContex
   void path;
   // Signed out, or signed in to the shop as someone else: ask for the admin password.
   if (gate.code === "login_required" || gate.code === "not_admin")
-    return { mode: "login", localDefault: !process.env.ADMIN_PASSWORD?.trim() && isLocalDev() && (await isLoopbackHost()) && !(await adminPasswordChosen(getDb())) };
+    return {
+      mode: "login",
+      localDefault: !process.env.ADMIN_PASSWORD?.trim() && isLocalDev() && (await isLoopbackHost()) && !(await adminPasswordChosen(getDb())),
+    };
   if (gate.code === "password_change_required") return { mode: "password" };
   if (gate.code === "2fa_required" || gate.code === "2fa_setup_required") return { mode: "2fa", code: gate.code, message: gate.message };
   return { mode: "refused", code: gate.code, message: gate.message };

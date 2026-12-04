@@ -8,7 +8,8 @@ export const isSafeLink = (v: string) => /^\/(?!\/)\S*$/.test(v) || /^https:\/\/
 /** Images: https:// links or files uploaded here (/uploads/…). */
 const isImage = (v: string | null) => v === null || /^https:\/\/\S+$/.test(v) || /^\/(uploads|demo)\/\S+$/.test(v);
 /** Hero videos: https:// links or the store's own files, .mp4 or .webm. */
-const isVideo = (v: string) => v === "" || ((/^https:\/\/[^\s"'()<>;]+$/.test(v) || /^\/(uploads|demo)\/[A-Za-z0-9._/-]+\.(mp4|webm)$/.test(v)) && !v.includes(".."));
+const isVideo = (v: string) =>
+  v === "" || ((/^https:\/\/[^\s"'()<>;]+$/.test(v) || /^\/(uploads|demo)\/[A-Za-z0-9._/-]+\.(mp4|webm)$/.test(v)) && !v.includes(".."));
 
 /** Same limits the server enforces. */
 export const LIMITS = { slides: 8, sections: 20, messages: 10, columns: 6, links: 12 } as const;
@@ -45,7 +46,8 @@ export function validateSite(c: SiteConfig): SiteProblem[] {
     if (!HEX.test(c.theme.dark[k])) p("theme", `theme.dark.${k}`, `Dark mode ${k} must be a colour like #111111.`);
 
   // Announcement
-  if (c.announcement.enabled && !c.announcement.messages.some((m) => m.trim())) p("announcement", "announcement.messages", "Add a message, or switch the bar off.");
+  if (c.announcement.enabled && !c.announcement.messages.some((m) => m.trim()))
+    p("announcement", "announcement.messages", "Add a message, or switch the bar off.");
   if (!HEX.test(c.announcement.background)) p("announcement", "announcement.background", "Background must be a colour like #111111.");
   if (!HEX.test(c.announcement.text)) p("announcement", "announcement.text", "Text colour must be a colour like #ffffff.");
 

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useId, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useId, useMemo, useRef, useState } from "react";
 import { Field, SubmitFeedback, useAdminMode, useAdminSubmit } from "./form-kit";
 import { submitBulkEdit, submitCsvImport, type BulkChange } from "./submit";
 import { Icon, btn, input } from "./ui";
@@ -30,16 +30,18 @@ export function ProductsTable({ rows, initialQuery, initialLowOnly }: Props) {
   const [featuredOnly, setFeaturedOnly] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const searchId = useId();
+  // The box updates as you type; the (bigger) list filters a moment behind, so typing never stutters.
+  const dq = useDeferredValue(q);
 
   const visible = useMemo(() => {
-    const t = q.trim().toLowerCase();
+    const t = dq.trim().toLowerCase();
     return rows.filter(
       (r) =>
         (!lowOnly || r.variants.some((v) => v.stock <= v.lowStockThreshold)) &&
         (!featuredOnly || r.featured) &&
         (!t || [r.name, r.brand, r.category, ...r.variants.map((v) => v.sku)].some((s) => s.toLowerCase().includes(t))),
     );
-  }, [rows, q, lowOnly, featuredOnly]);
+  }, [rows, dq, lowOnly, featuredOnly]);
 
   const allOn = visible.length > 0 && visible.every((r) => selected.has(r.id));
   const toggle = (id: string) =>
@@ -50,7 +52,7 @@ export function ProductsTable({ rows, initialQuery, initialLowOnly }: Props) {
       return n;
     });
   const toggleAll = () => setSelected(allOn ? new Set() : new Set(visible.map((r) => r.id)));
-  const chosen = rows.filter((r) => selected.has(r.id));
+  const chosen = useMemo(() => rows.filter((r) => selected.has(r.id)), [rows, selected]);
 
   return (
     <div>
@@ -62,10 +64,20 @@ export function ProductsTable({ rows, initialQuery, initialLowOnly }: Props) {
           <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-ink/45" />
           <input id={searchId} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, brand or SKU" className={`${input} pl-11`} />
         </div>
-        <button type="button" aria-pressed={lowOnly} onClick={() => setLowOnly(!lowOnly)} className={`${btn.secondary} ${lowOnly ? "!border-ink !bg-ink !text-white" : ""}`}>
+        <button
+          type="button"
+          aria-pressed={lowOnly}
+          onClick={() => setLowOnly(!lowOnly)}
+          className={`${btn.secondary} ${lowOnly ? "!border-ink !bg-ink !text-white" : ""}`}
+        >
           Low stock only
         </button>
-        <button type="button" aria-pressed={featuredOnly} onClick={() => setFeaturedOnly(!featuredOnly)} className={`${btn.secondary} ${featuredOnly ? "!border-ink !bg-ink !text-white" : ""}`}>
+        <button
+          type="button"
+          aria-pressed={featuredOnly}
+          onClick={() => setFeaturedOnly(!featuredOnly)}
+          className={`${btn.secondary} ${featuredOnly ? "!border-ink !bg-ink !text-white" : ""}`}
+        >
           Featured only
         </button>
         <button type="button" onClick={() => (mode === "live" ? downloadUrl("/api/admin/products/export") : downloadCsv(rows))} className={btn.secondary}>
@@ -89,11 +101,21 @@ export function ProductsTable({ rows, initialQuery, initialLowOnly }: Props) {
                   <th scope="col" className="w-12 py-3 pl-5">
                     <input type="checkbox" checked={allOn} onChange={toggleAll} aria-label="Select all shown products" className="h-5 w-5 accent-brand" />
                   </th>
-                  <th scope="col" className="px-3 py-3 font-semibold">Product</th>
-                  <th scope="col" className="px-3 py-3 font-semibold">Variants</th>
-                  <th scope="col" className="px-3 py-3 font-semibold">Price</th>
-                  <th scope="col" className="px-3 py-3 font-semibold">Featured</th>
-                  <th scope="col" className="px-3 py-3 text-right font-semibold">Stock</th>
+                  <th scope="col" className="px-3 py-3 font-semibold">
+                    Product
+                  </th>
+                  <th scope="col" className="px-3 py-3 font-semibold">
+                    Variants
+                  </th>
+                  <th scope="col" className="px-3 py-3 font-semibold">
+                    Price
+                  </th>
+                  <th scope="col" className="px-3 py-3 font-semibold">
+                    Featured
+                  </th>
+                  <th scope="col" className="px-3 py-3 text-right font-semibold">
+                    Stock
+                  </th>
                   <th scope="col" className="py-3 pl-2 pr-5">
                     <span className="sr-only">Edit</span>
                   </th>
@@ -103,7 +125,13 @@ export function ProductsTable({ rows, initialQuery, initialLowOnly }: Props) {
                 {visible.map((r) => (
                   <tr key={r.id} className={`border-b border-line last:border-0 ${selected.has(r.id) ? "bg-brand-soft/40" : "hover:bg-surface/60"}`}>
                     <td className="py-3 pl-5">
-                      <input type="checkbox" checked={selected.has(r.id)} onChange={() => toggle(r.id)} aria-label={`Select ${r.name}`} className="h-5 w-5 accent-brand" />
+                      <input
+                        type="checkbox"
+                        checked={selected.has(r.id)}
+                        onChange={() => toggle(r.id)}
+                        aria-label={`Select ${r.name}`}
+                        className="h-5 w-5 accent-brand"
+                      />
                     </td>
                     <td className="px-3 py-3">
                       <div className="flex items-center gap-3">
@@ -141,7 +169,13 @@ export function ProductsTable({ rows, initialQuery, initialLowOnly }: Props) {
             <ul className="space-y-3">
               {visible.map((r) => (
                 <li key={r.id} className={`flex gap-3 rounded-[20px] p-3.5 ${selected.has(r.id) ? "bg-brand-soft/60" : "bg-white"}`}>
-                  <input type="checkbox" checked={selected.has(r.id)} onChange={() => toggle(r.id)} aria-label={`Select ${r.name}`} className="mt-1 h-5 w-5 shrink-0 accent-brand" />
+                  <input
+                    type="checkbox"
+                    checked={selected.has(r.id)}
+                    onChange={() => toggle(r.id)}
+                    aria-label={`Select ${r.name}`}
+                    className="mt-1 h-5 w-5 shrink-0 accent-brand"
+                  />
                   <Thumb r={r} />
                   <div className="min-w-0 flex-1">
                     <Link href={`/admin/products/${r.id}`} className="block rounded font-semibold leading-snug">
@@ -165,7 +199,11 @@ export function ProductsTable({ rows, initialQuery, initialLowOnly }: Props) {
         <div className="mt-2 rounded-[24px] bg-white px-6 py-10 text-center">
           <p className="font-display text-xl font-bold">No products match</p>
           <p className="mt-1 text-ink/70">
-            {featuredOnly ? "No featured products match. Open a product and switch on Featured in its Status box." : lowOnly ? "Nothing is low on stock with this search." : "Try a different name, brand or SKU."}
+            {featuredOnly
+              ? "No featured products match. Open a product and switch on Featured in its Status box."
+              : lowOnly
+                ? "Nothing is low on stock with this search."
+                : "Try a different name, brand or SKU."}
           </p>
         </div>
       )}
@@ -265,7 +303,10 @@ function BulkPanel({ products, onClear }: { products: ProductRow[]; onClear: () 
     .filter((c) => (c.price !== undefined && c.price !== c.oldPrice) || (c.stock !== undefined && c.stock !== c.oldStock));
 
   return (
-    <section aria-label="Bulk edit" className="animate-fade sticky bottom-3 z-20 mt-6 rounded-[24px] border-2 border-ink bg-white p-5 shadow-[0_12px_40px_-12px_rgba(14,31,26,0.35)]">
+    <section
+      aria-label="Bulk edit"
+      className="animate-fade sticky bottom-3 z-20 mt-6 rounded-[24px] border-2 border-ink bg-white p-5 shadow-[0_12px_40px_-12px_rgba(14,31,26,0.35)]"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-display text-xl font-bold tracking-[-0.02em]">
           Bulk edit {products.length} {products.length === 1 ? "product" : "products"} ({variants.length} variants)
@@ -289,15 +330,33 @@ function BulkPanel({ products, onClear }: { products: ProductRow[]; onClear: () 
             <label className="sr-only" htmlFor="bulk-price-mode">
               Price change
             </label>
-            <select id="bulk-price-mode" value={priceMode} onChange={(e) => setPriceMode(e.target.value as PriceMode)} className={`${input.replace("w-full", "w-auto")} shrink-0`}>
+            <select
+              id="bulk-price-mode"
+              value={priceMode}
+              onChange={(e) => setPriceMode(e.target.value as PriceMode)}
+              className={`${input.replace("w-full", "w-auto")} shrink-0`}
+            >
               <option value="none">Leave as is</option>
               <option value="set">Set to £</option>
               <option value="up">Raise by %</option>
               <option value="down">Lower by %</option>
             </select>
             {priceMode !== "none" ? (
-              <Field label={<span className="sr-only">{priceMode === "set" ? "New price in pounds" : "Percentage"}</span>} error={priceErr} className="min-w-0 flex-1 [&>label]:mb-0">
-                {(a) => <input {...a} inputMode="decimal" value={priceVal} onChange={(e) => setPriceVal(e.target.value)} placeholder={priceMode === "set" ? "24.99" : "10"} className={input} />}
+              <Field
+                label={<span className="sr-only">{priceMode === "set" ? "New price in pounds" : "Percentage"}</span>}
+                error={priceErr}
+                className="min-w-0 flex-1 [&>label]:mb-0"
+              >
+                {(a) => (
+                  <input
+                    {...a}
+                    inputMode="decimal"
+                    value={priceVal}
+                    onChange={(e) => setPriceVal(e.target.value)}
+                    placeholder={priceMode === "set" ? "24.99" : "10"}
+                    className={input}
+                  />
+                )}
               </Field>
             ) : null}
           </div>
@@ -308,14 +367,32 @@ function BulkPanel({ products, onClear }: { products: ProductRow[]; onClear: () 
             <label className="sr-only" htmlFor="bulk-stock-mode">
               Stock change
             </label>
-            <select id="bulk-stock-mode" value={stockMode} onChange={(e) => setStockMode(e.target.value as StockMode)} className={`${input.replace("w-full", "w-auto")} shrink-0`}>
+            <select
+              id="bulk-stock-mode"
+              value={stockMode}
+              onChange={(e) => setStockMode(e.target.value as StockMode)}
+              className={`${input.replace("w-full", "w-auto")} shrink-0`}
+            >
               <option value="none">Leave as is</option>
               <option value="set">Set to</option>
               <option value="add">Add or remove</option>
             </select>
             {stockMode !== "none" ? (
-              <Field label={<span className="sr-only">{stockMode === "set" ? "New stock level" : "Units to add (negative to remove)"}</span>} error={stockErr} className="min-w-0 flex-1 [&>label]:mb-0">
-                {(a) => <input {...a} inputMode="numeric" value={stockVal} onChange={(e) => setStockVal(e.target.value)} placeholder={stockMode === "set" ? "25" : "+10 or -3"} className={input} />}
+              <Field
+                label={<span className="sr-only">{stockMode === "set" ? "New stock level" : "Units to add (negative to remove)"}</span>}
+                error={stockErr}
+                className="min-w-0 flex-1 [&>label]:mb-0"
+              >
+                {(a) => (
+                  <input
+                    {...a}
+                    inputMode="numeric"
+                    value={stockVal}
+                    onChange={(e) => setStockVal(e.target.value)}
+                    placeholder={stockMode === "set" ? "25" : "+10 or -3"}
+                    className={input}
+                  />
+                )}
               </Field>
             ) : null}
           </div>
@@ -434,7 +511,17 @@ export function parseCsv(text: string): string[][] {
 
 type LiveFile = { name: string; csv: string };
 
-type ImportRow = { line: number; variantId?: string; sku: string; label: string; oldPrice?: number; oldStock?: number; price?: number; stock?: number; error?: string };
+type ImportRow = {
+  line: number;
+  variantId?: string;
+  sku: string;
+  label: string;
+  oldPrice?: number;
+  oldStock?: number;
+  price?: number;
+  stock?: number;
+  error?: string;
+};
 
 function CsvImport({ rows }: { rows: ProductRow[] }) {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -459,7 +546,11 @@ function CsvImport({ rows }: { rows: ProductRow[] }) {
     const head = (table[0] ?? []).map((h) => h.trim().toLowerCase());
     const col = (n: string) => head.indexOf(n);
     if (col("sku") < 0 || (col("price") < 0 && col("stock") < 0)) {
-      return setPreview({ name: f.name, rows: [], problem: "The first row must name the columns, including sku and price and/or stock. Export a CSV to see the format." });
+      return setPreview({
+        name: f.name,
+        rows: [],
+        problem: "The first row must name the columns, including sku and price and/or stock. Export a CSV to see the format.",
+      });
     }
     const bySku = new Map(rows.flatMap((r) => r.variants.map((v) => [v.sku.toLowerCase(), { ...v, product: r.name }] as const)));
     const out: ImportRow[] = table.slice(1).map((cells, i) => {
@@ -485,7 +576,8 @@ function CsvImport({ rows }: { rows: ProductRow[] }) {
     setPreview({ name: f.name, rows: out });
   }
 
-  const valid = preview?.rows.filter((r) => !r.error && ((r.price !== undefined && r.price !== r.oldPrice) || (r.stock !== undefined && r.stock !== r.oldStock))) ?? [];
+  const valid =
+    preview?.rows.filter((r) => !r.error && ((r.price !== undefined && r.price !== r.oldPrice) || (r.stock !== undefined && r.stock !== r.oldStock))) ?? [];
   const errors = preview?.rows.filter((r) => r.error) ?? [];
   const unchanged = (preview?.rows.length ?? 0) - valid.length - errors.length;
 
@@ -546,16 +638,25 @@ function CsvImport({ rows }: { rows: ProductRow[] }) {
           ) : (
             <>
               <p className="mt-2 text-[15px] text-ink/75">
-                {valid.length} {valid.length === 1 ? "row changes" : "rows change"} a variant, {unchanged} unchanged, {errors.length} {errors.length === 1 ? "row has" : "rows have"} a problem and will be skipped. Nothing changes until you apply.
+                {valid.length} {valid.length === 1 ? "row changes" : "rows change"} a variant, {unchanged} unchanged, {errors.length}{" "}
+                {errors.length === 1 ? "row has" : "rows have"} a problem and will be skipped. Nothing changes until you apply.
               </p>
               <div className="mt-3 max-h-72 overflow-auto rounded-2xl border border-line">
                 <table className="w-full min-w-[520px] text-left text-sm">
                   <thead className="sticky top-0 bg-surface text-ink/65">
                     <tr>
-                      <th scope="col" className="px-3 py-2 font-semibold">Line</th>
-                      <th scope="col" className="px-3 py-2 font-semibold">SKU</th>
-                      <th scope="col" className="px-3 py-2 font-semibold">Variant</th>
-                      <th scope="col" className="px-3 py-2 font-semibold">Change</th>
+                      <th scope="col" className="px-3 py-2 font-semibold">
+                        Line
+                      </th>
+                      <th scope="col" className="px-3 py-2 font-semibold">
+                        SKU
+                      </th>
+                      <th scope="col" className="px-3 py-2 font-semibold">
+                        Variant
+                      </th>
+                      <th scope="col" className="px-3 py-2 font-semibold">
+                        Change
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -571,7 +672,9 @@ function CsvImport({ rows }: { rows: ProductRow[] }) {
                             <span className="tabular-nums">
                               {r.price !== undefined && r.price !== r.oldPrice ? `${money(r.oldPrice!)} → ${money(r.price)} ` : ""}
                               {r.stock !== undefined && r.stock !== r.oldStock ? `stock ${r.oldStock} → ${r.stock}` : ""}
-                              {(r.price === undefined || r.price === r.oldPrice) && (r.stock === undefined || r.stock === r.oldStock) ? <span className="text-ink/50">No change</span> : null}
+                              {(r.price === undefined || r.price === r.oldPrice) && (r.stock === undefined || r.stock === r.oldStock) ? (
+                                <span className="text-ink/50">No change</span>
+                              ) : null}
                             </span>
                           )}
                         </td>

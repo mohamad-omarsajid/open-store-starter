@@ -16,7 +16,14 @@ export function BrandEditor() {
       <PageProblems page="brand" />
       <Panel title="Name and logo" action={<ResetPart part="brand" label="Brand" />}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextInput label="Store name" value={b.name} onChange={(v) => set({ name: v })} field="brand.name" maxLength={60} hint="One name everywhere: the header (when there is no logo), order emails and invoices. Settings → General shows the same name." />
+          <TextInput
+            label="Store name"
+            value={b.name}
+            onChange={(v) => set({ name: v })}
+            field="brand.name"
+            maxLength={60}
+            hint="One name everywhere: the header (when there is no logo), order emails and invoices. Settings → General shows the same name."
+          />
           <TextInput label="Tagline" value={b.tagline} onChange={(v) => set({ tagline: v })} maxLength={140} hint="A short line about the shop." />
         </div>
 
@@ -46,7 +53,11 @@ export function BrandEditor() {
             onChange={(v) => set({ logoUrl: v })}
             error={errorFor("brand.logoUrl")}
             previewClass="h-28"
-            hint={b.logoMode === "text" ? "Pick “The logo image” or “Logo + name” above to show it. A PNG or WebP with a transparent background works best." : "A PNG or WebP with a transparent background works best (SVG and GIF can't be uploaded). Without a logo the header shows the store name."}
+            hint={
+              b.logoMode === "text"
+                ? "Pick “The logo image” or “Logo + name” above to show it. A PNG or WebP with a transparent background works best."
+                : "A PNG or WebP with a transparent background works best (SVG and GIF can't be uploaded). Without a logo the header shows the store name."
+            }
           />
           <div>
             <label htmlFor="logo-h" className="mb-1 block text-sm font-semibold">

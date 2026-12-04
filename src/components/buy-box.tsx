@@ -6,7 +6,7 @@ import { useSite } from "./site-context";
 import { t } from "@/config/strings";
 import type { Variant } from "@/data/types";
 import { Price, useMoney } from "./price";
-import { useStore } from "./store-provider";
+import { useStoreActions } from "./store-provider";
 import { WishlistButton } from "./wishlist-button";
 
 /**
@@ -26,7 +26,7 @@ export function BuyBox({
   variants: Pick<Variant, "id" | "label" | "price" | "compareAt" | "stock" | "sku">[];
   colour?: { name?: string; swatch: string };
 }) {
-  const { addToCart, showToast } = useStore();
+  const { addToCart, showToast } = useStoreActions();
   const { copy } = useSite();
   const money = useMoney();
   const [vid, setVid] = useState(() => (variants.find((v) => v.stock > 0) ?? variants[0]).id);
@@ -39,16 +39,18 @@ export function BuyBox({
     <div className="flex flex-col">
       <div className="flex flex-wrap items-center gap-3">
         <Price value={v.price} compareAt={v.compareAt} className="text-[17px] font-semibold" />
-        {savePct ? (
-          <span className="bg-alert-ink px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-white">−{savePct}%</span>
-        ) : null}
+        {savePct ? <span className="bg-alert-ink px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-white">−{savePct}%</span> : null}
       </div>
 
       {colour ? (
         <div className="mt-6 flex items-center gap-2.5 border-t border-line pt-5 text-[12px] uppercase tracking-[0.12em]">
           <span className="text-ink/55">Colour:</span>
           {colour.name ? <span className="font-semibold">{colour.name}</span> : null}
-          <span className="ml-1 box-content h-3.5 w-3.5 rounded-full border border-[rgb(0_0_0/0.25)] bg-clip-content p-[2px]" style={{ background: colour.swatch }} aria-hidden />
+          <span
+            className="ml-1 box-content h-3.5 w-3.5 rounded-full border border-[rgb(0_0_0/0.25)] bg-clip-content p-[2px]"
+            style={{ background: colour.swatch }}
+            aria-hidden
+          />
         </div>
       ) : null}
 
@@ -75,20 +77,17 @@ export function BuyBox({
                         : "cursor-pointer border-line bg-surface hover:border-ink"
                   }`}
                 >
-                  <input
-                    type="radio"
-                    name="size"
-                    value={x.id}
-                    checked={on}
-                    disabled={none}
-                    onChange={() => setVid(x.id)}
-                    className="sr-only"
-                  />
+                  <input type="radio" name="size" value={x.id} checked={on} disabled={none} onChange={() => setVid(x.id)} className="sr-only" />
                   <span className={none ? "line-through" : undefined}>{x.label}</span>
                   {none ? (
                     <>
                       <span className="sr-only">, sold out</span>
-                      <svg className="pointer-events-none absolute inset-0 h-full w-full text-ink/25" preserveAspectRatio="none" viewBox="0 0 10 10" aria-hidden>
+                      <svg
+                        className="pointer-events-none absolute inset-0 h-full w-full text-ink/25"
+                        preserveAspectRatio="none"
+                        viewBox="0 0 10 10"
+                        aria-hidden
+                      >
                         <path d="M0 10L10 0" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />
                       </svg>
                     </>
@@ -121,12 +120,7 @@ export function BuyBox({
         >
           {allOut ? "Sold out" : out ? `${optionName} sold out` : `${copy.addToBag} · ${money(v.price)}`}
         </button>
-        <WishlistButton
-          productId={productId}
-          productName={productName}
-          size="lg"
-          className="shrink-0 border border-line hover:border-ink hover:opacity-100!"
-        />
+        <WishlistButton productId={productId} productName={productName} size="lg" className="shrink-0 border border-line hover:border-ink hover:opacity-100!" />
       </div>
 
       <ul className="mt-6 grid gap-2.5 border-t border-line pt-5 text-[13px] text-ink/75">

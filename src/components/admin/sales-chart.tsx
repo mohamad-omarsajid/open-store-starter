@@ -21,8 +21,8 @@ export function SalesChart({ points }: { points: DayPoint[] }) {
   return (
     <figure>
       <figcaption className="mb-3 text-sm text-ink/70">
-        Average day: <strong className="text-ink">{money(Math.round(avg))}</strong>. Best day: <strong className="text-ink">{fmt.day(best.day)}</strong> ({moneyShort(best.revenue)}, {best.orders} orders). Today
-        is shown lighter until the day ends.
+        Average day: <strong className="text-ink">{money(Math.round(avg))}</strong>. Best day: <strong className="text-ink">{fmt.day(best.day)}</strong> (
+        {moneyShort(best.revenue)}, {best.orders} orders). Today is shown lighter until the day ends.
       </figcaption>
       <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2">
         <div className="relative h-48 w-12 text-right text-xs tabular-nums text-ink/55" aria-hidden>
@@ -32,7 +32,13 @@ export function SalesChart({ points }: { points: DayPoint[] }) {
             </span>
           ))}
         </div>
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-48 w-full overflow-visible" role="img" aria-label="Revenue per day, last 14 days. The table below has the numbers.">
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          preserveAspectRatio="none"
+          className="h-48 w-full overflow-visible"
+          role="img"
+          aria-label="Revenue per day, last 14 days. The table below has the numbers."
+        >
           <defs>
             <pattern id="today-hatch" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
               <rect width="2" height="2" fill="var(--color-accent-soft)" />
@@ -58,7 +64,11 @@ export function SalesChart({ points }: { points: DayPoint[] }) {
           <line x1="0" x2={W} y1={y(avg)} y2={y(avg)} stroke="var(--color-ink)" strokeWidth="1.5" strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />
         </svg>
         <span />
-        <div className="mt-2 grid text-center text-[11px] leading-tight text-ink/60 sm:text-xs" style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }} aria-hidden>
+        <div
+          className="mt-2 grid text-center text-[11px] leading-tight text-ink/60 sm:text-xs"
+          style={{ gridTemplateColumns: `repeat(${points.length}, minmax(0, 1fr))` }}
+          aria-hidden
+        >
           {points.map((p, i) => (
             <span key={p.day} className={`${i % 2 === 1 && !p.partial ? "invisible sm:visible" : ""} ${p.partial ? "font-bold text-ink" : ""}`}>
               {p.partial ? "Today" : fmt.day(p.day).split(" ")[0].slice(0, 2)}

@@ -39,25 +39,47 @@ export function TaxEditor({ settings, rates }: { settings: Settings; rates: Rate
       >
         <Panel title="How tax works">
           <div className="space-y-4">
-            <Toggle checked={st.enabled} onChange={(v) => setSt((x) => ({ ...x, enabled: v }))} label="Charge tax" hint="Off: no tax at checkout, whatever the rates below say." />
+            <Toggle
+              checked={st.enabled}
+              onChange={(v) => setSt((x) => ({ ...x, enabled: v }))}
+              label="Charge tax"
+              hint="Off: no tax at checkout, whatever the rates below say."
+            />
             <fieldset disabled={!st.enabled} className="disabled:opacity-50">
               <legend className="mb-1 font-semibold">Prices in the store are</legend>
               <div className="flex flex-col gap-2 text-[15px]">
                 <label className="flex items-start gap-2">
-                  <input type="radio" name="incl" checked={st.pricesIncludeTax} onChange={() => setSt((x) => ({ ...x, pricesIncludeTax: true }))} className="mt-0.5 h-5 w-5 shrink-0 accent-brand" />
+                  <input
+                    type="radio"
+                    name="incl"
+                    checked={st.pricesIncludeTax}
+                    onChange={() => setSt((x) => ({ ...x, pricesIncludeTax: true }))}
+                    className="mt-0.5 h-5 w-5 shrink-0 accent-brand"
+                  />
                   <span>
                     <span className="font-semibold">Including tax</span> (UK style: the price shown is what customers pay)
                   </span>
                 </label>
                 <label className="flex items-start gap-2">
-                  <input type="radio" name="incl" checked={!st.pricesIncludeTax} onChange={() => setSt((x) => ({ ...x, pricesIncludeTax: false }))} className="mt-0.5 h-5 w-5 shrink-0 accent-brand" />
+                  <input
+                    type="radio"
+                    name="incl"
+                    checked={!st.pricesIncludeTax}
+                    onChange={() => setSt((x) => ({ ...x, pricesIncludeTax: false }))}
+                    className="mt-0.5 h-5 w-5 shrink-0 accent-brand"
+                  />
                   <span>
                     <span className="font-semibold">Before tax</span> (tax is added at checkout)
                   </span>
                 </label>
               </div>
             </fieldset>
-            <Toggle disabled={!st.enabled} checked={st.taxShipping} onChange={(v) => setSt((x) => ({ ...x, taxShipping: v }))} label="Tax delivery charges too" />
+            <Toggle
+              disabled={!st.enabled}
+              checked={st.taxShipping}
+              onChange={(v) => setSt((x) => ({ ...x, taxShipping: v }))}
+              label="Tax delivery charges too"
+            />
             {exampleText ? <p className="rounded-2xl bg-surface px-4 py-3 text-[15px]">{exampleText}</p> : null}
           </div>
           <SubmitFeedback s={s} />
@@ -103,7 +125,12 @@ function RateRow({ r }: { r: Rate }) {
           <ConfirmButton
             label="Delete"
             title={`Delete the ${r.country}${r.region ? ` ${r.region}` : ""} rate?`}
-            body={<p>Orders to {r.region ? `${r.country} ${r.region}` : r.country} will {r.region ? "use the country rate, if there is one" : "pay no tax"} from now on. Past orders keep the tax they paid.</p>}
+            body={
+              <p>
+                Orders to {r.region ? `${r.country} ${r.region}` : r.country} will {r.region ? "use the country rate, if there is one" : "pay no tax"} from now
+                on. Past orders keep the tax they paid.
+              </p>
+            }
             confirmLabel="Delete rate"
             disabled={del.pending}
             onConfirm={() => del.run({ id: r.id })}
@@ -137,12 +164,21 @@ function RateForm() {
     >
       <div className="grid gap-4 sm:grid-cols-4">
         <Field label="Country" error={errors.country}>
-          {(a) => <input {...a} value={f.country} onChange={(e) => setF((x) => ({ ...x, country: e.target.value.toUpperCase().slice(0, 2) }))} className={`${input} font-mono uppercase`} />}
+          {(a) => (
+            <input
+              {...a}
+              value={f.country}
+              onChange={(e) => setF((x) => ({ ...x, country: e.target.value.toUpperCase().slice(0, 2) }))}
+              className={`${input} font-mono uppercase`}
+            />
+          )}
         </Field>
         <Field label="Region (optional)" hint="e.g. CA. Empty = whole country.">
           {(a) => <input {...a} value={f.region} onChange={(e) => setF((x) => ({ ...x, region: e.target.value }))} maxLength={80} className={input} />}
         </Field>
-        <Field label="Name on receipts">{(a) => <input {...a} value={f.name} onChange={(e) => setF((x) => ({ ...x, name: e.target.value }))} maxLength={40} className={input} />}</Field>
+        <Field label="Name on receipts">
+          {(a) => <input {...a} value={f.name} onChange={(e) => setF((x) => ({ ...x, name: e.target.value }))} maxLength={40} className={input} />}
+        </Field>
         <Field label="Rate (%)" error={errors.rate}>
           {(a) => <input {...a} inputMode="decimal" value={f.rate} onChange={(e) => setF((x) => ({ ...x, rate: e.target.value }))} className={input} />}
         </Field>

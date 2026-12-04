@@ -56,13 +56,14 @@ export function HeroSlider({ slides, autoplay = true, intervalSeconds = 6 }: { s
     () => Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData),
     () => true,
   );
-  // Only the first slide's photo loads with the page; the rest follow a
-  // moment later in the background, so they never compete with the first paint.
-  const [warm, setWarm] = useState(false);
+  // Only the first slide's photo loads with the page. A moment later the next one loads in the
+  // background; after that, each move loads the slide after it. Slides already shown stay loaded.
+  const [loaded, setLoaded] = useState<ReadonlySet<number>>(() => new Set([0]));
+  const load = useCallback((...ks: number[]) => setLoaded((prev) => (ks.every((k) => prev.has(k)) ? prev : new Set([...prev, ...ks]))), []);
   useEffect(() => {
-    const t = setTimeout(() => setWarm(true), 2500);
+    const t = setTimeout(() => load(1), 2500);
     return () => clearTimeout(t);
-  }, []);
+  }, [load]);
 
   useEffect(() => {
     const mq = matchMedia("(prefers-reduced-motion: reduce)");
@@ -72,21 +73,33 @@ export function HeroSlider({ slides, autoplay = true, intervalSeconds = 6 }: { s
     return () => mq.removeEventListener("change", sync);
   }, []);
 
+  // Scrolled out of view: no autoplay and no video decoding.
+  const root = useRef<HTMLElement>(null);
+  const [onScreen, setOnScreen] = useState(true);
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   const n = slides.length;
   const go = useCallback(
     (k: number) => {
-      setWarm(true);
-      setI(((k % n) + n) % n);
+      const next = ((k % n) + n) % n;
+      load(next, (next + 1) % n);
+      setI(next);
     },
-    [n],
+    [n, load],
   );
   const auto = autoplay && n > 1 && !still;
 
   useEffect(() => {
-    if (!auto || paused || hover) return;
+    if (!auto || paused || hover || !onScreen) return;
     const id = setTimeout(() => go(i + 1), Math.max(3, intervalSeconds) * 1000);
     return () => clearTimeout(id);
-  }, [i, auto, paused, hover, go, intervalSeconds]);
+  }, [i, auto, paused, hover, onScreen, go, intervalSeconds]);
 
   if (n === 0) return null;
   const cur = slides[Math.min(i, n - 1)];
@@ -96,6 +109,7 @@ export function HeroSlider({ slides, autoplay = true, intervalSeconds = 6 }: { s
 
   return (
     <section
+      ref={root}
       aria-roledescription="carousel"
       aria-label="Featured"
       className="relative mx-auto mt-[var(--sec-gap-m,0px)] h-[var(--sec-h-m,clamp(360px,52svh,600px))] max-w-[var(--sec-w,none)] overflow-hidden bg-panel sm:mt-[var(--sec-gap,0px)] sm:h-[var(--sec-h,clamp(360px,52svh,600px))]"
@@ -116,13 +130,14 @@ export function HeroSlider({ slides, autoplay = true, intervalSeconds = 6 }: { s
             aria-label={`${k + 1} of ${n}: ${sl.title || sl.alt}`}
             aria-hidden={k !== i}
           >
-            {k !== i && !warm ? null : sl.imagePhone ? (
+            {!loaded.has(k) && k !== i ? null : sl.imagePhone ? (
               <>
                 <Image
                   src={sl.imagePhone}
                   alt={sl.alt}
                   fill
-                  priority={k === 0}
+                  // Lazy + high fetch priority: only the one actually shown (phone or desktop) downloads.
+                  fetchPriority={k === 0 ? "high" : undefined}
                   sizes="100vw"
                   quality={62}
                   className="object-cover sm:hidden"
@@ -132,7 +147,7 @@ export function HeroSlider({ slides, autoplay = true, intervalSeconds = 6 }: { s
                   src={sl.image}
                   alt={sl.alt}
                   fill
-                  priority={k === 0}
+                  fetchPriority={k === 0 ? "high" : undefined}
                   sizes="100vw"
                   quality={62}
                   className="hidden object-cover sm:block"
@@ -144,14 +159,16 @@ export function HeroSlider({ slides, autoplay = true, intervalSeconds = 6 }: { s
                 src={sl.image}
                 alt={sl.alt}
                 fill
-                priority={k === 0}
+                preload={k === 0}
                 sizes="100vw"
                 quality={62}
                 className="object-cover [object-position:var(--fp)] sm:[object-position:var(--fd)]"
                 style={{ ["--fd" as string]: sl.focus, ["--fp" as string]: sl.focusPhone }}
               />
             )}
-            {k === i && motion && sl.video ? <HeroVideo key={sl.video} src={sl.video} playing={!paused} focus={sl.focus} focusPhone={sl.focusPhone} /> : null}
+            {k === i && motion && sl.video ? (
+              <HeroVideo key={sl.video} src={sl.video} playing={!paused && onScreen} focus={sl.focus} focusPhone={sl.focusPhone} />
+            ) : null}
             {sl.title || sl.subtitle || sl.ctaLabel ? (
               <div
                 className={`absolute inset-x-0 bottom-0 px-5 pb-16 pt-20 sm:px-10 sm:pb-14 ${
@@ -184,7 +201,9 @@ export function HeroSlider({ slides, autoplay = true, intervalSeconds = 6 }: { s
       })}
 
       {n > 1 || anyVideo ? (
-        <div className={`absolute bottom-4 right-3 z-10 flex items-center gap-1 sm:bottom-5 sm:right-10 sm:gap-2 photo-text ${dark ? "text-ink" : "on-dark text-white"}`}>
+        <div
+          className={`absolute bottom-4 right-3 z-10 flex items-center gap-1 sm:bottom-5 sm:right-10 sm:gap-2 photo-text ${dark ? "text-ink" : "on-dark text-white"}`}
+        >
           {n > 1 ? (
             <>
               <button

@@ -8,7 +8,7 @@ import { siteDefaults, withSiteDefaults, type HeroSlide, type HomeSection, type 
  * the default where an empty one would be wrong). Unexpected shapes are kept
  * visible: only lists and missing fields are repaired, nothing is dropped.
  */
-const list = <T,>(v: unknown, fallback: T[] = []): T[] => (Array.isArray(v) ? (v as T[]) : fallback);
+const list = <T>(v: unknown, fallback: T[] = []): T[] => (Array.isArray(v) ? (v as T[]) : fallback);
 const links = (v: unknown): Link[] =>
   list<Partial<Link>>(v).map((l) => ({ label: typeof l?.label === "string" ? l.label : "", href: typeof l?.href === "string" ? l.href : "/" }));
 
@@ -20,7 +20,16 @@ export function normalizeSite(stored: Partial<SiteConfig> | null | undefined): S
     intro: { ...siteDefaults.intro, ...(c.intro ?? {}) },
     hero: {
       ...c.hero,
-      slides: list<Partial<HeroSlide>>(c.hero.slides).map((s, i) => ({ ...slideBase, image: "", imagePhone: null, alt: "", title: "", subtitle: "", id: `slide-${i}`, ...s })),
+      slides: list<Partial<HeroSlide>>(c.hero.slides).map((s, i) => ({
+        ...slideBase,
+        image: "",
+        imagePhone: null,
+        alt: "",
+        title: "",
+        subtitle: "",
+        id: `slide-${i}`,
+        ...s,
+      })),
     },
     homepage: list<HomeSection>(c.homepage, siteDefaults.homepage),
     announcement: { ...c.announcement, messages: list<string>(c.announcement.messages).map((m) => (typeof m === "string" ? m : "")) },

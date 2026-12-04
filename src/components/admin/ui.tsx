@@ -4,7 +4,13 @@
 import Link from "next/link";
 import type { IconName } from "./strings";
 
-export function Icon({ name, className = "h-5 w-5" }: { name: IconName | "menu" | "close" | "external" | "search" | "alert" | "check" | "arrow" | "print" | "download" | "upload"; className?: string }) {
+export function Icon({
+  name,
+  className = "h-5 w-5",
+}: {
+  name: IconName | "menu" | "close" | "external" | "search" | "alert" | "check" | "arrow" | "print" | "download" | "upload";
+  className?: string;
+}) {
   const p = {
     fill: "none",
     stroke: "currentColor",
@@ -71,7 +77,10 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName | "menu" 
     ),
     palette: (
       <>
-        <path {...p} d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-.8 2-1.7 0-1.4-1.3-1.8-1.3-3 0-1 .8-1.8 1.8-1.8h2.2a3.8 3.8 0 0 0 3.8-3.8C20.5 6.6 16.7 3.5 12 3.5z" />
+        <path
+          {...p}
+          d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-.8 2-1.7 0-1.4-1.3-1.8-1.3-3 0-1 .8-1.8 1.8-1.8h2.2a3.8 3.8 0 0 0 3.8-3.8C20.5 6.6 16.7 3.5 12 3.5z"
+        />
         <circle cx="7.5" cy="11" r="1.2" fill="currentColor" />
         <circle cx="10.5" cy="7.3" r="1.2" fill="currentColor" />
         <circle cx="15" cy="7.8" r="1.2" fill="currentColor" />
@@ -123,7 +132,19 @@ export type Crumb = { label: string; href?: string };
  * Page title with breadcrumbs (group › section › page) and the page actions
  * top-right: put the ONE primary action last.
  */
-export function PageHeader({ title, lead, children, crumbs, back }: { title: string; lead?: React.ReactNode; children?: React.ReactNode; crumbs?: Crumb[]; back?: { href: string; label: string } }) {
+export function PageHeader({
+  title,
+  lead,
+  children,
+  crumbs,
+  back,
+}: {
+  title: string;
+  lead?: React.ReactNode;
+  children?: React.ReactNode;
+  crumbs?: Crumb[];
+  back?: { href: string; label: string };
+}) {
   const trail = crumbs ?? (back ? [{ label: back.label, href: back.href }] : []);
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
@@ -174,7 +195,19 @@ export function EmptyState({ title, body, action }: { title: string; body: React
   );
 }
 
-export function Panel({ title, action, children, className = "", id }: { title?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string; id?: string }) {
+export function Panel({
+  title,
+  action,
+  children,
+  className = "",
+  id,
+}: {
+  title?: React.ReactNode;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+  id?: string;
+}) {
   return (
     <section id={id} aria-labelledby={title && id ? `${id}-title` : undefined} className={`rounded-[24px] bg-white p-5 sm:p-6 ${className}`}>
       {title ? (
@@ -201,7 +234,11 @@ const statusTone: Record<string, string> = {
 };
 
 export function StatusBadge({ status, label }: { status: string; label: string }) {
-  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${statusTone[status] ?? "bg-line"}`}>{label}</span>;
+  return (
+    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${statusTone[status] ?? "bg-line"}`}>
+      {label}
+    </span>
+  );
 }
 
 export const paymentLabels: Record<string, string> = {
@@ -223,7 +260,11 @@ const paymentTone: Record<string, string> = {
 };
 
 export function PaymentBadge({ status }: { status: string }) {
-  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${paymentTone[status] ?? ""}`}>{paymentLabels[status] ?? status}</span>;
+  return (
+    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${paymentTone[status] ?? ""}`}>
+      {paymentLabels[status] ?? status}
+    </span>
+  );
 }
 
 export const providerLabels: Record<string, string> = { stripe: "Card (Stripe)", paypal: "PayPal", jazzcash: "JazzCash", cod: "Cash on delivery" };
@@ -232,7 +273,11 @@ export const providerLabels: Record<string, string> = { stripe: "Card (Stripe)",
 export function providerLabel(id: string) {
   if (providerLabels[id]) return providerLabels[id];
   if (!id.startsWith("manual:")) return id;
-  const words = id.slice(7).replace(/-[0-9a-f]{6}$/, "").replace(/-/g, " ").trim();
+  const words = id
+    .slice(7)
+    .replace(/-[0-9a-f]{6}$/, "")
+    .replace(/-/g, " ")
+    .trim();
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : "Manual payment";
 }
 

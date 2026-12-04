@@ -199,7 +199,10 @@ async function syncVariants(db: DB, productId: string, list: z.infer<typeof vari
     .where(and(eq(s.variants.productId, productId), keep.length ? notInArray(s.variants.id, keep) : sql`true`));
 }
 
-export async function createProduct(db: DB, input: ProductInput, actorUserId: string | null) {
+/** refreshTerms: false when the caller refreshes the search vocabulary once itself (CSV import). */
+type SaveOpts = { refreshTerms?: boolean };
+
+export async function createProduct(db: DB, input: ProductInput, actorUserId: string | null, opts: SaveOpts = {}) {
   const product = await db.transaction(async (tx) => {
     const exists = await tx.query.products.findFirst({ where: eq(s.products.slug, input.slug) });
     if (exists) throw conflict("slug_taken", "Another product already uses that URL slug");
@@ -234,11 +237,11 @@ export async function createProduct(db: DB, input: ProductInput, actorUserId: st
     await refreshSearchText(tx, p.id);
     return p;
   });
-  await refreshSearchTerms(db);
+  if (opts.refreshTerms !== false) await refreshSearchTerms(db);
   return product;
 }
 
-export async function updateProduct(db: DB, id: string, patch: z.infer<typeof productPatch>, actorUserId: string | null) {
+export async function updateProduct(db: DB, id: string, patch: z.infer<typeof productPatch>, actorUserId: string | null, opts: SaveOpts = {}) {
   const product = await db.transaction(async (tx) => {
     const current = await tx.query.products.findFirst({ where: eq(s.products.id, id) });
     if (!current) throw notFound("Product not found");
@@ -262,7 +265,7 @@ export async function updateProduct(db: DB, id: string, patch: z.infer<typeof pr
     await refreshSearchText(tx, id);
     return { product: p, previousSlug: current.slug };
   });
-  await refreshSearchTerms(db);
+  if (opts.refreshTerms !== false) await refreshSearchTerms(db);
   return product;
 }
 
@@ -422,6 +425,11 @@ export const bulkEditInput = z.object({
 });
 
 export async function bulkEdit(db: DB, input: z.infer<typeof bulkEditInput>, actorUserId: string | null) {
+  // One transaction for the whole batch: one commit instead of one per change, and all or nothing.
+  return db.transaction(async (tx) => bulkEditIn(tx as unknown as DB, input, actorUserId));
+}
+
+async function bulkEditIn(db: DB, input: z.infer<typeof bulkEditInput>, actorUserId: string | null) {
   let updated = 0;
   for (const c of input.changes) {
     const set: Partial<typeof s.variants.$inferInsert> = {};
@@ -587,20 +595,22 @@ export async function importProductsCsv(db: DB, rows: Record<string, string>[], 
   let created = 0;
   let updated = 0;
   if (!opts.dryRun) {
+    // The search vocabulary is rebuilt once at the end, not once per product (that read every product each time).
     for (const p of parsed) {
       try {
         const existing = await db.query.products.findFirst({ where: eq(s.products.slug, p.slug) });
         if (existing) {
-          await updateProduct(db, existing.id, p.input, opts.actorUserId);
+          await updateProduct(db, existing.id, p.input, opts.actorUserId, { refreshTerms: false });
           updated++;
         } else {
-          await createProduct(db, p.input, opts.actorUserId);
+          await createProduct(db, p.input, opts.actorUserId, { refreshTerms: false });
           created++;
         }
       } catch (err) {
         errors.push({ row: p.row, message: err instanceof Error ? err.message : "Failed" });
       }
     }
+    if (created || updated) await refreshSearchTerms(db);
   }
   return { products: parsed.length, created, updated, errors, dryRun: opts.dryRun };
 }

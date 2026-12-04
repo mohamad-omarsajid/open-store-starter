@@ -1,35 +1,32 @@
 "use client";
 
 import { currencies, type CurrencyCode } from "@/config/store";
-import { useStore } from "./store-provider";
+import { useCurrency } from "./store-provider";
+
+/** One formatter per currency (building one is slow, and a shop grid shows hundreds of prices). */
+const formatters = new Map<CurrencyCode, Intl.NumberFormat>();
 
 export function formatMoney(minor: number, code: CurrencyCode) {
   const c = currencies[code];
-  const value = (minor / 100) * c.rate;
-  return new Intl.NumberFormat(c.locale, {
-    style: "currency",
-    currency: code,
-    maximumFractionDigits: code === "PKR" ? 0 : 2,
-    minimumFractionDigits: code === "PKR" ? 0 : 2,
-  }).format(value);
+  let fmt = formatters.get(code);
+  if (!fmt) {
+    fmt = new Intl.NumberFormat(c.locale, {
+      style: "currency",
+      currency: code,
+      maximumFractionDigits: code === "PKR" ? 0 : 2,
+      minimumFractionDigits: code === "PKR" ? 0 : 2,
+    });
+    formatters.set(code, fmt);
+  }
+  return fmt.format((minor / 100) * c.rate);
 }
 
 export function useMoney() {
-  const { currency } = useStore();
+  const currency = useCurrency();
   return (minor: number) => formatMoney(minor, currency);
 }
 
-export function Price({
-  value,
-  compareAt,
-  prefix,
-  className = "",
-}: {
-  value: number;
-  compareAt?: number;
-  prefix?: string;
-  className?: string;
-}) {
+export function Price({ value, compareAt, prefix, className = "" }: { value: number; compareAt?: number; prefix?: string; className?: string }) {
   const money = useMoney();
   const sale = compareAt && compareAt > value;
   return (

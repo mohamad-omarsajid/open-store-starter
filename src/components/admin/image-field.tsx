@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react";
 import { Notice, useAdminMode } from "./form-kit";
 import { a } from "./strings";
 import { btn, input } from "./ui";
+import { sized } from "@/lib/image-loader";
 
 const MAX_BYTES = 8 * 1024 * 1024; // the server's limit too
 
@@ -82,7 +83,7 @@ export function ImageField({
       {value ? (
         <div className={`relative w-full overflow-hidden rounded-2xl bg-surface ${previewClass}`}>
           {/* eslint-disable-next-line @next/next/no-img-element -- any URL the owner pastes, shown as-is */}
-          <img src={value} alt="" className="h-full w-full object-cover" style={{ objectPosition }} />
+          <img src={sized(value, 640)} alt="" className="h-full w-full object-cover" style={{ objectPosition }} />
           {onPickFocus ? (
             <button
               type="button"

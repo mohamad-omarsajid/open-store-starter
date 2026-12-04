@@ -78,7 +78,12 @@ export function previewReport(from: number, to: number, compare: boolean): Repor
       p.revenue += i.lineTotal;
       byProduct.set(i.productId, p);
       const cid = catOf(i.productId);
-      const c = byCat.get(cid ?? "-") ?? { category_id: cid, label: configCategories.find((x) => x.id === cid)?.label ?? "Uncategorised", units: 0, revenue: 0 };
+      const c = byCat.get(cid ?? "-") ?? {
+        category_id: cid,
+        label: configCategories.find((x) => x.id === cid)?.label ?? "Uncategorised",
+        units: 0,
+        revenue: 0,
+      };
       c.units += i.qty;
       c.revenue += i.lineTotal;
       byCat.set(cid ?? "-", c);
@@ -139,12 +144,21 @@ export function previewReport(from: number, to: number, compare: boolean): Repor
     topCategories: [...byCat.values()].sort((a, b) => b.revenue - a.revenue),
     revenueByPaymentMethod: [...byMethod.values()].sort((a, b) => b.revenue - a.revenue),
     couponImpact: {
-      coupons: [...byCoupon.values()].sort((a, b) => b.orders - a.orders).map((c) => ({ code: c.code, orders: c.orders, discount: c.discount, revenue: c.revenue, aov: Math.round(c.total / c.orders) })),
+      coupons: [...byCoupon.values()]
+        .sort((a, b) => b.orders - a.orders)
+        .map((c) => ({ code: c.code, orders: c.orders, discount: c.discount, revenue: c.revenue, aov: Math.round(c.total / c.orders) })),
       aovWithoutCoupon: noCoupon.length ? Math.round(noCoupon.reduce((n, o) => n + o.total, 0) / noCoupon.length) : 0,
     },
     repeatVsNew: rvn,
     // Sample split: about 2 in 5 carts belong to signed-in shoppers.
-    abandonedCarts: { carts, value, signedInCarts: Math.round(carts * 0.4), signedInValue: Math.round(value * 0.42), guestCarts: carts - Math.round(carts * 0.4), guestValue: value - Math.round(value * 0.42) },
+    abandonedCarts: {
+      carts,
+      value,
+      signedInCarts: Math.round(carts * 0.4),
+      signedInValue: Math.round(value * 0.42),
+      guestCarts: carts - Math.round(carts * 0.4),
+      guestValue: value - Math.round(value * 0.42),
+    },
   };
 }
 
@@ -168,8 +182,18 @@ export function explain(r: ReportData) {
   else {
     const best = r.salesOverTime.reduce((b, d) => (d.revenue > b.revenue ? d : b), r.salesOverTime[0]);
     const c = p ? change(t.revenue, p.revenue) : null;
-    const head = c === null ? `${money(t.revenue)} from ${t.orders} orders.` : c === 0 ? `${money(t.revenue)}, level with the previous period.` : `${money(t.revenue)}, ${c > 0 ? "up" : "down"} ${Math.abs(c)}% on the previous period (${money(p!.revenue)}).`;
-    const why = p && c ? (Math.sign(t.orders - p.orders) === Math.sign(c) && t.orders !== p.orders ? ` Mostly ${t.orders > p.orders ? "more" : "fewer"} orders (${t.orders} vs ${p.orders}).` : ` Order count is similar; each order is worth ${t.aov > p.aov ? "more" : "less"} (${money(t.aov)} vs ${money(p.aov)}).`) : "";
+    const head =
+      c === null
+        ? `${money(t.revenue)} from ${t.orders} orders.`
+        : c === 0
+          ? `${money(t.revenue)}, level with the previous period.`
+          : `${money(t.revenue)}, ${c > 0 ? "up" : "down"} ${Math.abs(c)}% on the previous period (${money(p!.revenue)}).`;
+    const why =
+      p && c
+        ? Math.sign(t.orders - p.orders) === Math.sign(c) && t.orders !== p.orders
+          ? ` Mostly ${t.orders > p.orders ? "more" : "fewer"} orders (${t.orders} vs ${p.orders}).`
+          : ` Order count is similar; each order is worth ${t.aov > p.aov ? "more" : "less"} (${money(t.aov)} vs ${money(p.aov)}).`
+        : "";
     sales = `${head}${why} Best day: ${new Date(`${best.day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })} (${moneyShort(best.revenue)}).`;
   }
 
@@ -181,7 +205,9 @@ export function explain(r: ReportData) {
 
   const cat = r.topCategories[0];
   const catSum = r.topCategories.reduce((n, x) => n + x.revenue, 0);
-  const categories = cat ? `${cat.label} brings in ${Math.round((cat.revenue / Math.max(1, catSum)) * 100)}% of sales${r.topCategories[1] ? `, then ${r.topCategories[1].label}` : ""}.` : "Nothing sold in this period.";
+  const categories = cat
+    ? `${cat.label} brings in ${Math.round((cat.revenue / Math.max(1, catSum)) * 100)}% of sales${r.topCategories[1] ? `, then ${r.topCategories[1].label}` : ""}.`
+    : "Nothing sold in this period.";
 
   const m = r.revenueByPaymentMethod;
   const mSum = m.reduce((n, x) => n + x.revenue, 0);

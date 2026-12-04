@@ -98,18 +98,4 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
 ];
 
 export type IconName =
-  | "home"
-  | "box"
-  | "tag"
-  | "people"
-  | "stack"
-  | "ticket"
-  | "star"
-  | "truck"
-  | "percent"
-  | "chart"
-  | "gear"
-  | "grid"
-  | "layers"
-  | "palette"
-  | "card";
+  "home" | "box" | "tag" | "people" | "stack" | "ticket" | "star" | "truck" | "percent" | "chart" | "gear" | "grid" | "layers" | "palette" | "card";

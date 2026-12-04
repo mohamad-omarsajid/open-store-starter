@@ -7,7 +7,15 @@ import { ConfirmButton } from "./confirm";
 import { Field, Notice, SubmitFeedback, Toggle, useAdminMode, useAdminSubmit, useUnsavedGuard } from "./form-kit";
 import { Setup } from "./two-factor";
 import { a } from "./strings";
-import { submitDeleteManualMethod, submitDisableTwoFactor, submitEmailTemplates, submitMaintenance, submitManualMethod, submitPaymentProvider, submitStoreSettings } from "./submit";
+import {
+  submitDeleteManualMethod,
+  submitDisableTwoFactor,
+  submitEmailTemplates,
+  submitMaintenance,
+  submitManualMethod,
+  submitPaymentProvider,
+  submitStoreSettings,
+} from "./submit";
 import { Panel, btn, input } from "./ui";
 import { fmt } from "./format";
 
@@ -34,7 +42,8 @@ export function GeneralForm({ store, currency }: { store: StoreS; currency: Curr
   const [enabled, setEnabled] = useState(() => Object.fromEntries(Object.keys(currency.currencies).map((c) => [c, true])));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const set = (k: keyof typeof st, v: string) => setSt((x) => ({ ...x, [k]: v }));
-  const dirty = JSON.stringify(st) !== JSON.stringify(initial) || JSON.stringify(rates) !== JSON.stringify(initialRates) || Object.values(enabled).some((v) => !v);
+  const dirty =
+    JSON.stringify(st) !== JSON.stringify(initial) || JSON.stringify(rates) !== JSON.stringify(initialRates) || Object.values(enabled).some((v) => !v);
   useUnsavedGuard(dirty && s.state.kind !== "done");
 
   function onSubmit(e: React.FormEvent) {
@@ -66,7 +75,8 @@ export function GeneralForm({ store, currency }: { store: StoreS; currency: Curr
     <form onSubmit={onSubmit} noValidate className="space-y-6">
       <Panel title="Contact details">
         <p className="-mt-2 mb-4 text-[15px] text-ink/70">
-          Used in order emails and on invoices. The store name{store.name ? ` (“${store.name}”)` : ""} is one value shared by the shop, emails and invoices: change it, the tagline and the logo in{" "}
+          Used in order emails and on invoices. The store name{store.name ? ` (“${store.name}”)` : ""} is one value shared by the shop, emails and invoices:
+          change it, the tagline and the logo in{" "}
           <Link href="/admin/appearance/brand" className="rounded font-semibold underline underline-offset-4">
             Appearance → Brand
           </Link>
@@ -74,14 +84,27 @@ export function GeneralForm({ store, currency }: { store: StoreS; currency: Curr
         </p>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Support email" hint="Customers reply to this address." error={errors.supportEmail}>
-            {(a) => <input {...a} type="email" value={st.supportEmail} onChange={(e) => set("supportEmail", e.target.value)} autoComplete="off" className={input} />}
+            {(a) => (
+              <input {...a} type="email" value={st.supportEmail} onChange={(e) => set("supportEmail", e.target.value)} autoComplete="off" className={input} />
+            )}
           </Field>
-          <Field label="Contact phone">{(a) => <input {...a} type="tel" value={st.contactPhone} onChange={(e) => set("contactPhone", e.target.value)} maxLength={40} className={input} />}</Field>
+          <Field label="Contact phone">
+            {(a) => <input {...a} type="tel" value={st.contactPhone} onChange={(e) => set("contactPhone", e.target.value)} maxLength={40} className={input} />}
+          </Field>
           <Field label="Business address" hint="Printed on invoices." className="sm:col-span-2">
-            {(a) => <textarea {...a} rows={3} value={st.address} onChange={(e) => set("address", e.target.value)} maxLength={400} className={`${input} py-3`} />}
+            {(a) => (
+              <textarea {...a} rows={3} value={st.address} onChange={(e) => set("address", e.target.value)} maxLength={400} className={`${input} py-3`} />
+            )}
           </Field>
           <Field label="Country" error={errors.country}>
-            {(a) => <input {...a} value={st.country} onChange={(e) => set("country", e.target.value.toUpperCase().slice(0, 2))} className={`${input} w-24 uppercase`} />}
+            {(a) => (
+              <input
+                {...a}
+                value={st.country}
+                onChange={(e) => set("country", e.target.value.toUpperCase().slice(0, 2))}
+                className={`${input} w-24 uppercase`}
+              />
+            )}
           </Field>
         </div>
       </Panel>
@@ -107,8 +130,20 @@ export function GeneralForm({ store, currency }: { store: StoreS; currency: Curr
               {c === currency.base ? (
                 <span className="text-sm text-ink/60">Rate 1</span>
               ) : (
-                <Field label={<span className="whitespace-nowrap text-sm font-normal text-ink/70">{`${c} per 1 ${currency.base}`}</span>} error={errors[`rate.${c}`]} className="w-36">
-                  {(a) => <input {...a} inputMode="decimal" value={rates[c]} onChange={(e) => setRates((x) => ({ ...x, [c]: e.target.value }))} className={`${input} w-28`} />}
+                <Field
+                  label={<span className="whitespace-nowrap text-sm font-normal text-ink/70">{`${c} per 1 ${currency.base}`}</span>}
+                  error={errors[`rate.${c}`]}
+                  className="w-36"
+                >
+                  {(a) => (
+                    <input
+                      {...a}
+                      inputMode="decimal"
+                      value={rates[c]}
+                      onChange={(e) => setRates((x) => ({ ...x, [c]: e.target.value }))}
+                      className={`${input} w-28`}
+                    />
+                  )}
                 </Field>
               )}
             </li>
@@ -177,7 +212,14 @@ export function EmailForm({ initial, storeName }: { initial: { statusSubject: st
         <div className="grid gap-4">
           <Field label="Subject" hint="The words in square brackets are filled in for each order. Add them with the buttons below." error={err}>
             {(a) => (
-              <input {...a} ref={subjectRef} value={mail.statusSubject} onChange={(e) => setMail((x) => ({ ...x, statusSubject: e.target.value }))} maxLength={200} className={input} />
+              <input
+                {...a}
+                ref={subjectRef}
+                value={mail.statusSubject}
+                onChange={(e) => setMail((x) => ({ ...x, statusSubject: e.target.value }))}
+                maxLength={200}
+                className={input}
+              />
             )}
           </Field>
           <div className="-mt-2 flex flex-wrap items-center gap-2" role="group" aria-label="Add order details to the subject">
@@ -192,7 +234,16 @@ export function EmailForm({ initial, storeName }: { initial: { statusSubject: st
             Example: <span className="font-semibold text-ink">{example}</span>
           </p>
           <Field label="Footer" hint="Added to the end of every order email.">
-            {(a) => <textarea {...a} rows={4} value={mail.footer} onChange={(e) => setMail((x) => ({ ...x, footer: e.target.value }))} maxLength={1000} className={`${input} py-3`} />}
+            {(a) => (
+              <textarea
+                {...a}
+                rows={4}
+                value={mail.footer}
+                onChange={(e) => setMail((x) => ({ ...x, footer: e.target.value }))}
+                maxLength={1000}
+                className={`${input} py-3`}
+              />
+            )}
           </Field>
         </div>
         <SubmitFeedback s={s} />
@@ -230,7 +281,12 @@ export function MaintenanceForm({ initial }: { initial: Props["maintenance"] }) 
           label="Close the store for maintenance"
           hint="Every shop page then shows a maintenance page with your message (with a 503 status, so search engines come back later). You, signed in as the admin, can still browse the shop and use the admin."
         />
-        <a href="/maintenance" target="_blank" rel="noopener" className="mt-3 inline-flex items-center gap-1 rounded text-sm font-semibold underline underline-offset-4">
+        <a
+          href="/maintenance"
+          target="_blank"
+          rel="noopener"
+          className="mt-3 inline-flex items-center gap-1 rounded text-sm font-semibold underline underline-offset-4"
+        >
           Preview the maintenance page
         </a>
         {on ? (
@@ -247,7 +303,9 @@ export function MaintenanceForm({ initial }: { initial: Props["maintenance"] }) 
             <ConfirmButton
               label="Close the store"
               title="Close the store now?"
-              body={<p>Shoppers will only see your message: nobody can browse, add to bag or check out until you reopen. Orders already placed are not affected.</p>}
+              body={
+                <p>Shoppers will only see your message: nobody can browse, add to bag or check out until you reopen. Orders already placed are not affected.</p>
+              }
               confirmLabel="Close the store"
               disabled={s.pending}
               onConfirm={() => s.run({ enabled: true, message: msg.trim() })}
@@ -277,11 +335,16 @@ export function SecuritySection({ totp, security }: Pick<Props, "totp" | "securi
   return (
     <Panel title="Authenticator code (optional extra)">
       <div className="flex flex-wrap items-start gap-3">
-        <span className={`rounded-full px-3 py-1 text-sm font-bold ${totp.enabled ? "bg-ok-soft text-ok" : "bg-alert-ink text-white"}`}>{totp.enabled ? "On" : "Off"}</span>
+        <span className={`rounded-full px-3 py-1 text-sm font-bold ${totp.enabled ? "bg-ok-soft text-ok" : "bg-alert-ink text-white"}`}>
+          {totp.enabled ? "On" : "Off"}
+        </span>
         <div className="min-w-0 flex-1 text-[15px] text-ink/75">
           {totp.enabled ? (
             <>
-              <p>Signing in to the admin needs a code from your authenticator app. Refunds, keys and settings ask again after {security.stepUpFreshMinutes} minutes.</p>
+              <p>
+                Signing in to the admin needs a code from your authenticator app. Refunds, keys and settings ask again after {security.stepUpFreshMinutes}{" "}
+                minutes.
+              </p>
               <p className="mt-1 text-sm text-ink/60">
                 Last code entered {totp.verifiedAt ? fmt.dateTime(totp.verifiedAt) : "never"} · {totp.backupCodesLeft} backup codes left
                 {totp.backupCodesLeft <= 3 ? " (make new ones soon)" : ""}
@@ -315,10 +378,25 @@ export function SecuritySection({ totp, security }: Pick<Props, "totp" | "securi
               It needs a current code from your app. Afterwards only the admin password protects refunds, payment keys and customer data.
             </p>
             <Field label="Code from your authenticator app" error={err && err.includes("digits") ? err : null}>
-              {(a) => <input {...a} inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={code} onChange={(e) => setCode(e.target.value)} className={`${input} max-w-[12rem] font-mono tracking-[0.3em]`} />}
+              {(a) => (
+                <input
+                  {...a}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={7}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  className={`${input} max-w-[12rem] font-mono tracking-[0.3em]`}
+                />
+              )}
             </Field>
             <label className="flex items-start gap-2 text-[15px]">
-              <input type="checkbox" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-alert-ink" />
+              <input
+                type="checkbox"
+                checked={understood}
+                onChange={(e) => setUnderstood(e.target.checked)}
+                className="mt-0.5 h-5 w-5 shrink-0 accent-alert-ink"
+              />
               I understand the admin will be protected by the admin password only.
             </label>
             {err && !err.includes("digits") ? <p className="text-sm font-semibold text-alert-ink">{err}</p> : null}
@@ -347,7 +425,8 @@ export function SecuritySection({ totp, security }: Pick<Props, "totp" | "securi
 export function ProviderForm({ provider }: { provider: PaymentProviderView }) {
   const s = useAdminSubmit(submitPaymentProvider);
   const [enabled, setEnabled] = useState(provider.enabled);
-  const initialOf = (f: PaymentProviderView["fields"][number]) => (f.type === "secret" ? "" : Array.isArray(f.value) ? f.value.join(", ") : f.value == null ? "" : String(f.value));
+  const initialOf = (f: PaymentProviderView["fields"][number]) =>
+    f.type === "secret" ? "" : Array.isArray(f.value) ? f.value.join(", ") : f.value == null ? "" : String(f.value);
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(provider.fields.map((f) => [f.key, initialOf(f)])));
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -496,8 +575,8 @@ export function ManualMethods({ methods }: { methods: ManualMethodView[] }) {
         Custom payment methods
       </h2>
       <p className="mt-1 text-[15px] text-ink/70">
-        Add any other way to pay: EasyPaisa, JazzCash, a bank transfer, or any local method. Give it a name and tell customers how to pay (for example your account
-        number). They see the instructions at checkout and on their order page. Their orders stay unpaid until you mark them paid on the order page.
+        Add any other way to pay: EasyPaisa, JazzCash, a bank transfer, or any local method. Give it a name and tell customers how to pay (for example your
+        account number). They see the instructions at checkout and on their order page. Their orders stay unpaid until you mark them paid on the order page.
       </p>
       <div className="mt-4 space-y-4">
         {methods.map((m) => (
@@ -539,7 +618,12 @@ function ManualMethodForm({ method }: { method?: ManualMethodView }) {
   return (
     <form onSubmit={onSubmit} noValidate className="rounded-2xl border-2 border-line p-4">
       {method ? (
-        <Toggle checked={d.enabled} onChange={(v) => set("enabled", v)} label={<span className="font-semibold">{method.name}</span>} hint={d.enabled ? "Shown at checkout" : "Hidden at checkout"} />
+        <Toggle
+          checked={d.enabled}
+          onChange={(v) => set("enabled", v)}
+          label={<span className="font-semibold">{method.name}</span>}
+          hint={d.enabled ? "Shown at checkout" : "Hidden at checkout"}
+        />
       ) : (
         <p className="font-semibold">New payment method</p>
       )}
@@ -550,8 +634,22 @@ function ManualMethodForm({ method }: { method?: ManualMethodView }) {
         <Field label="Only for these countries" error={errors.countries} hint="Two-letter codes, e.g. PK. Empty = everywhere you ship.">
           {(a) => <input {...a} value={d.countries} spellCheck={false} onChange={(e) => set("countries", e.target.value)} className={input} />}
         </Field>
-        <Field label="Instructions for the customer" error={errors.instructions} hint="Account name and number, and what to put as the reference." className="sm:col-span-2">
-          {(a) => <textarea {...a} rows={4} value={d.instructions} maxLength={1000} onChange={(e) => set("instructions", e.target.value)} className={`${input} py-3`} />}
+        <Field
+          label="Instructions for the customer"
+          error={errors.instructions}
+          hint="Account name and number, and what to put as the reference."
+          className="sm:col-span-2"
+        >
+          {(a) => (
+            <textarea
+              {...a}
+              rows={4}
+              value={d.instructions}
+              maxLength={1000}
+              onChange={(e) => set("instructions", e.target.value)}
+              className={`${input} py-3`}
+            />
+          )}
         </Field>
       </div>
       <SubmitFeedback s={s} />

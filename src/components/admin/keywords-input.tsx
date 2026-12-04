@@ -13,7 +13,19 @@ const split = (v: string) =>
  * Search keywords as removable chips. Stored as one comma-separated string.
  * Type a word and press Enter (or a comma) to add it.
  */
-export function KeywordsInput({ label = "Search keywords", value, onChange, hint, max = 20 }: { label?: string; value: string; onChange: (v: string) => void; hint?: string; max?: number }) {
+export function KeywordsInput({
+  label = "Search keywords",
+  value,
+  onChange,
+  hint,
+  max = 20,
+}: {
+  label?: string;
+  value: string;
+  onChange: (v: string) => void;
+  hint?: string;
+  max?: number;
+}) {
   const id = useId();
   const [text, setText] = useState("");
   const words = split(value);

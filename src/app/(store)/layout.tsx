@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { StoreProvider } from "@/components/store-provider";
 import { Header } from "@/components/header";
@@ -15,7 +16,10 @@ import { loadSite, loadTaxonomy } from "@/components/site-data";
 export async function generateMetadata(): Promise<Metadata> {
   const site = await loadSite();
   const name = site.brand.name;
-  const keywords = site.seo.keywords.split(",").map((k) => k.trim()).filter(Boolean);
+  const keywords = site.seo.keywords
+    .split(",")
+    .map((k) => k.trim())
+    .filter(Boolean);
   return {
     title: { default: site.seo.homeTitle.trim() || name, template: site.seo.appendStoreName ? `%s | ${name}` : "%s" },
     description: site.seo.description,
@@ -44,7 +48,10 @@ export default async function StoreLayout({ children }: { children: React.ReactN
           <Footer />
           <Toaster />
           <CookieConsent />
-          <LiveRefresh />
+          {/* Reads the URL, so it waits for the browser (never blocks the page from prerendering). */}
+          <Suspense fallback={null}>
+            <LiveRefresh />
+          </Suspense>
         </div>
       </StoreProvider>
     </SiteProvider>

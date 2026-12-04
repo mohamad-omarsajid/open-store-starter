@@ -13,10 +13,9 @@ export async function GET(req: Request) {
   const headers = { "cache-control": "no-store" };
   if (!hasDatabase()) return Response.json({ v: 0 }, { headers });
   const db = getDb();
-  const v = await getLiveVersion(db);
   const number = new URL(req.url).searchParams.get("order")?.toUpperCase().slice(0, 40);
-  if (!number) return Response.json({ v }, { headers });
-  const session = await getSessionFrom(req.headers);
+  if (!number) return Response.json({ v: await getLiveVersion(db) }, { headers });
+  const [v, session] = await Promise.all([getLiveVersion(db), getSessionFrom(req.headers)]);
   if (!session) return Response.json({ v }, { headers });
   const order = await db.query.orders.findFirst({
     columns: { updatedAt: true },

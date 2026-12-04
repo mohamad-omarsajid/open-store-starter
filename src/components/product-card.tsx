@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ProductCardData } from "@/data/types";
@@ -8,13 +9,14 @@ import { ProductArt } from "./product-art";
 import { Price } from "./price";
 import { WishlistButton } from "./wishlist-button";
 import { useTaxonomy } from "./site-context";
-import { useStore } from "./store-provider";
+import { useStoreActions } from "./store-provider";
 
 const SIZES = "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw";
 
 export function StockNote({ total, lowest }: { total: number; lowest: number }) {
   if (total === 0) return <span className="bg-ink px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-white">{t.product.outOfStock}</span>;
-  if (lowest <= 5) return <span className="bg-white px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink">{t.product.lowStock(lowest)}</span>;
+  if (lowest <= 5)
+    return <span className="bg-white px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink">{t.product.lowStock(lowest)}</span>;
   return null;
 }
 
@@ -27,9 +29,14 @@ export function ProductCard({ p, priority = false }: { p: ProductCardData; morph
   const out = p.totalStock === 0;
   const { categories } = useTaxonomy();
   const cat = categories.find((c) => c.id === p.category)?.label ?? "";
+  // The hover photo loads only once a mouse actually reaches the card (never on phones).
+  const [hovered, setHovered] = useState(false);
 
   return (
-    <article className="pcard group relative flex flex-col">
+    <article
+      className="pcard group relative flex flex-col"
+      onPointerEnter={p.art.photo2 && !hovered ? (e) => e.pointerType === "mouse" && setHovered(true) : undefined}
+    >
       <div className="r-card relative aspect-[3/4] overflow-hidden bg-panel">
         <Link href={`/product/${p.slug}`} className="absolute inset-0" tabIndex={-1} aria-hidden>
           {/* Hover: if the product has a hover photo, it fades in over the main one (0.5s). The card itself grows; see .pcard in globals.css. */}
@@ -41,16 +48,9 @@ export function ProductCard({ p, priority = false }: { p: ProductCardData; morph
             sizes={SIZES}
             className={`absolute inset-0 h-full w-full transition-opacity duration-500 ease-in-out ${p.art.photo2 ? "group-hover:opacity-0" : ""} ${out ? "opacity-60" : ""}`}
           />
-          {p.art.photo2 ? (
+          {p.art.photo2 && hovered ? (
             <span className="absolute inset-0 opacity-0 transition-opacity duration-500 ease-in-out group-hover:opacity-100" aria-hidden>
-              <Image
-                src={p.art.photo2}
-                alt=""
-                fill
-                sizes={SIZES}
-                loading="lazy"
-                className="object-cover"
-              />
+              <Image src={p.art.photo2} alt="" fill sizes={SIZES} loading="lazy" className="object-cover" />
             </span>
           ) : null}
         </Link>
@@ -86,13 +86,18 @@ const CAPS = "text-[12px] font-semibold uppercase tracking-[0.1em]";
  * straight into the bag. Sold-out sizes are shown crossed out and can't be picked.
  */
 function QuickAdd({ p }: { p: ProductCardData }) {
-  const { addToCart, showToast } = useStore();
+  const { addToCart, showToast } = useStoreActions();
   const opts = p.options ?? [];
   // "Size", "Colour", "Volume"... A product without a named option just says "Choose".
   const named = p.optionName && p.optionName !== "Option" ? p.optionName : "";
   const add = (o: { id: string; label: string }) => {
     addToCart({ productId: p.id, variantId: o.id, qty: 1 });
-    showToast({ title: "Added to bag", body: opts.length > 1 ? `${p.name}, ${named ? named.toLowerCase() + " " : ""}${o.label}` : p.name, href: "/cart", action: "View bag" });
+    showToast({
+      title: "Added to bag",
+      body: opts.length > 1 ? `${p.name}, ${named ? named.toLowerCase() + " " : ""}${o.label}` : p.name,
+      href: "/cart",
+      action: "View bag",
+    });
   };
 
   if (!opts.length || opts.length > 12) {
@@ -111,7 +116,9 @@ function QuickAdd({ p }: { p: ProductCardData }) {
   }
   return (
     <div role="group" aria-label={`Add ${p.name} to bag, choose ${named ? "a " + named.toLowerCase() : "an option"}`} className={`${BAR} px-2 pb-2 pt-1.5`}>
-      <p className={`text-center text-[11px] text-ink/60 ${CAPS}`} aria-hidden>{named ? `Choose ${named.toLowerCase()}` : "Quick add"}</p>
+      <p className={`text-center text-[11px] text-ink/60 ${CAPS}`} aria-hidden>
+        {named ? `Choose ${named.toLowerCase()}` : "Quick add"}
+      </p>
       <ul className="mt-1 flex flex-wrap justify-center gap-1">
         {opts.map((o) => (
           <li key={o.id}>

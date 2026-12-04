@@ -17,7 +17,9 @@ export function TwoFactorScreen({ code, message }: { code: "2fa_required" | "2fa
     <div className="grid min-h-dvh place-items-center bg-surface px-4 py-10">
       <div className="w-full max-w-md rounded-[24px] bg-white p-6 sm:p-8">
         <p className="text-sm font-bold uppercase tracking-wider text-ink/55">Admin</p>
-        <h1 className="mt-1 font-display text-3xl font-extrabold tracking-[-0.04em]">{code === "2fa_setup_required" ? "Set up your authenticator" : "Enter your code"}</h1>
+        <h1 className="mt-1 font-display text-3xl font-extrabold tracking-[-0.04em]">
+          {code === "2fa_setup_required" ? "Set up your authenticator" : "Enter your code"}
+        </h1>
         <p className="mt-2 text-ink/70">{message}</p>
         {code === "2fa_setup_required" ? <Setup /> : <Verify />}
         <div className="mt-6 flex items-center gap-4 text-sm font-semibold text-ink/65">

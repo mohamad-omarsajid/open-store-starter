@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { SECTION_FULL_WIDTH, SECTION_SIZE_LIMITS, sectionSizeDefaults, sectionTypes, type HomeSection, type SiteConfig } from "@/config/site";
+import { SECTION_FULL_WIDTH, SECTION_SIZE_LIMITS, sectionSizeDefaults, sectionTypes, type HomeSection } from "@/config/site";
 import { btn, input } from "../ui";
+import { sized } from "@/lib/image-loader";
 
 /** The preview stands for a desktop screen this wide; full width fills it. */
 const SCREEN = 1600;
@@ -27,11 +28,6 @@ export function effectiveSize(s: HomeSection) {
 
 const widthText = (w: number) => (w >= SECTION_FULL_WIDTH ? "Full width" : `${w}px wide`);
 
-/**
- * A scaled-down desktop page with one box per visible section. Drag a box's left or right
- * edge for its width, its bottom edge for its height, its top edge for the space above it.
- * Handles also work with the arrow keys (Shift = bigger steps); double-click resets.
- */
 /** Preview scale: the box's width stands for a SCREEN-wide desktop. */
 function useScale() {
   const box = useRef<HTMLDivElement>(null);
@@ -46,26 +42,21 @@ function useScale() {
   return { box, scale };
 }
 
-export function LayoutPreview({ draft, setSection, onOpen }: { draft: SiteConfig; setSection: (id: string, patch: Patch) => void; onOpen: (id: string) => void }) {
+/**
+ * One section's size: its box drawn at desktop proportions (drag the left or right edge for
+ * the width, the bottom edge for the height, the top edge for the space above; arrow keys work
+ * too, double-click resets), with the same values as number fields below.
+ */
+export function SizeEditor({ s, photo, set }: { s: HomeSection; photo: string | null; set: (p: Patch) => void }) {
   const { box, scale } = useScale();
-  const shown = draft.homepage.filter((s) => s.enabled);
-
   return (
-    <div>
-      <p className="-mt-2 mb-3 text-[15px] text-ink/70">
-        A small desktop view of the home page. Drag a section&apos;s <strong>left or right edge</strong> to make it wider or narrower, its <strong>bottom edge</strong> to
-        make it taller or shorter, and its <strong>top edge</strong> for the space above it. Double-click an edge to go back to normal. Phones get the same layout, scaled
-        down to fit.
-      </p>
-      {/* The side gutter keeps full-width sections' edge handles inside the box, easy to grab. */}
-      <div className="max-h-[75vh] overflow-y-auto overflow-x-hidden rounded-2xl border-2 border-line bg-surface px-4 pb-6" style={{ touchAction: "pan-y" }}>
+    <div className="space-y-4">
+      <div className="rounded-2xl border-2 border-line bg-surface px-4 pb-6" style={{ touchAction: "pan-y" }}>
         <div ref={box}>
-          {shown.map((s) => (
-            <SectionBox key={s.id} s={s} draft={draft} scale={scale} set={(p) => setSection(s.id, p)} onOpen={() => onOpen(s.id)} />
-          ))}
-          {!shown.length ? <p className="p-6 text-center text-ink/60">No sections are switched on.</p> : null}
+          <SectionBox s={s} photo={photo} scale={scale} set={set} />
         </div>
       </div>
+      <SizeFields s={s} set={set} />
     </div>
   );
 }
@@ -89,25 +80,23 @@ export function SectionResizer({ s, set, children }: { s: HomeSection; set: (p: 
 
 function SectionBox({
   s,
-  draft,
+  photo = null,
   scale,
   set,
-  onOpen,
   children,
 }: {
   s: HomeSection;
-  draft?: SiteConfig;
+  photo?: string | null;
   scale: number;
   set: (p: Patch) => void;
-  onOpen?: () => void;
   children?: React.ReactNode;
 }) {
   const d = sectionSizeDefaults[s.type];
-  const size = effectiveSize(s);
-  const [live, setLive] = useState<string | null>(null);
+  // While dragging, only this box redraws (once per frame); the draft changes once, on release.
+  const [preview, setPreview] = useState<Patch | null>(null);
+  const size = effectiveSize(preview ? { ...s, ...preview } : s);
   const w = Math.min(size.width, SCREEN);
   const h = size.height ?? AUTO_HEIGHT[s.type] ?? 400;
-  const photo = !draft ? null : s.type === "hero" ? draft.hero.slides[0]?.image : s.type === "banner" ? s.image : null;
 
   /** Pointer drag on one handle: works out the new value from how far the pointer moved. */
   const drag = (e: React.PointerEvent, compute: (dx: number, dy: number) => Patch) => {
@@ -116,16 +105,27 @@ function SectionBox({
     el.setPointerCapture(e.pointerId);
     const x0 = e.clientX;
     const y0 = e.clientY;
+    let last: Patch | null = null;
+    let frame = 0;
     const move = (ev: PointerEvent) => {
       const p = compute((ev.clientX - x0) / scale, (ev.clientY - y0) / scale);
-      set(p);
-      setLive(describe(p));
+      // Values snap to 10px, so most pointer moves change nothing.
+      if (last && JSON.stringify(last) === JSON.stringify(p)) return;
+      last = p;
+      if (!frame)
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          setPreview(last);
+        });
     };
     const up = () => {
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up);
       el.removeEventListener("pointercancel", up);
-      setLive(null);
+      cancelAnimationFrame(frame);
+      frame = 0;
+      if (last) set(last);
+      setPreview(null);
     };
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
@@ -171,35 +171,18 @@ function SectionBox({
         <span className={`h-1 w-10 ${grip}`} />
       </button>
 
-      <div
-        className="relative mx-auto border-2 border-dashed border-ink/25 bg-white"
-        style={{ width: w * scale, height: h * scale, minHeight: 34 }}
-      >
+      <div className="relative mx-auto border-2 border-dashed border-ink/25 bg-white" style={{ width: w * scale, height: h * scale, minHeight: 34 }}>
         {children ? <div className="absolute inset-0 overflow-hidden">{children}</div> : null}
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element -- small preview of the section's photo
-          <img src={photo} alt="" className="absolute inset-0 h-full w-full object-cover opacity-60" />
+          <img src={sized(photo, 1080)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-60" />
         ) : null}
-        {(() => {
-          const info = (
-            <>
-              {name}
-              <span className="block font-normal text-ink/60">
-                {live ?? `${widthText(size.width)}${size.height !== null ? ` · ${size.height}px tall` : " · height follows the products"}`}
-              </span>
-            </>
-          );
-          const cls = "relative m-1.5 rounded-lg bg-white/90 px-2 py-0.5 text-left text-xs font-semibold text-ink shadow-sm";
-          return onOpen ? (
-            <button type="button" onClick={onOpen} className={`${cls} hover:underline`}>
-              {info}
-            </button>
-          ) : (
-            <p className={cls} aria-live="polite">
-              {info}
-            </p>
-          );
-        })()}
+        <p className="relative m-1.5 inline-block rounded-lg bg-white/90 px-2 py-0.5 text-left text-xs font-semibold text-ink shadow-sm" aria-live="polite">
+          {name}
+          <span className="block font-normal text-ink/60">
+            {preview ? describe(preview) : `${widthText(size.width)}${size.height !== null ? ` · ${size.height}px tall` : " · height follows the products"}`}
+          </span>
+        </p>
 
         {/* left and right edges: width (both sides move together) */}
         {(["left", "right"] as const).map((side) => (
@@ -245,7 +228,7 @@ export function SizeFields({ s, set }: { s: HomeSection; set: (p: Patch) => void
   return (
     <fieldset className="rounded-2xl border-2 border-line p-3 sm:p-4">
       <legend className="px-1 text-sm font-semibold">Size</legend>
-      <p className="mb-3 text-sm text-ink/60">Or drag the edges in the layout preview above. Sizes are for desktop; phones scale them down.</p>
+      <p className="mb-3 text-sm text-ink/60">Or drag the edges of the box above. Sizes are for desktop; phones scale them down.</p>
       <div className="grid gap-3 sm:grid-cols-3">
         <div>
           <label htmlFor={`${s.id}-w`} className="mb-1 block text-sm font-semibold">
@@ -259,7 +242,12 @@ export function SizeFields({ s, set }: { s: HomeSection; set: (p: Patch) => void
             onCommit={(n) => set({ width: clamp(n, [SECTION_SIZE_LIMITS.width[0], SECTION_FULL_WIDTH]) })}
           />
           <label className="mt-1.5 flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={full} onChange={(e) => set({ width: e.target.checked ? SECTION_FULL_WIDTH : d.width >= SECTION_FULL_WIDTH ? 1440 : d.width })} className="h-4 w-4 accent-ink" />
+            <input
+              type="checkbox"
+              checked={full}
+              onChange={(e) => set({ width: e.target.checked ? SECTION_FULL_WIDTH : d.width >= SECTION_FULL_WIDTH ? 1440 : d.width })}
+              className="h-4 w-4 accent-ink"
+            />
             Full width (edge to edge)
           </label>
         </div>
@@ -290,7 +278,19 @@ export function SizeFields({ s, set }: { s: HomeSection; set: (p: Patch) => void
 }
 
 /** A number box that keeps what's typed and applies it (within limits) on Enter or leaving the box. */
-function NumInput({ id, value, onCommit, disabled, placeholder }: { id: string; value: number; onCommit: (n: number) => void; disabled?: boolean; placeholder?: string }) {
+function NumInput({
+  id,
+  value,
+  onCommit,
+  disabled,
+  placeholder,
+}: {
+  id: string;
+  value: number;
+  onCommit: (n: number) => void;
+  disabled?: boolean;
+  placeholder?: string;
+}) {
   const [text, setText] = useState<string | null>(null);
   const commit = () => {
     if (text === null) return;

@@ -4,7 +4,7 @@ import { useId } from "react";
 import type { Link } from "@/config/site";
 import { Field } from "../form-kit";
 import { btn, input } from "../ui";
-import { useSite } from "./provider";
+import { useSiteErrors } from "./provider";
 import { HEX, LIMITS, linkHint } from "./validate";
 
 export function TextInput({
@@ -26,12 +26,20 @@ export function TextInput({
   rows?: number;
   placeholder?: string;
 }) {
-  const { errorFor } = useSite();
+  const { errorFor } = useSiteErrors();
   return (
     <Field label={label} hint={hint} error={field ? errorFor(field) : null}>
       {(a) =>
         rows ? (
-          <textarea {...a} rows={rows} value={value} maxLength={maxLength} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className={`${input} py-3`} />
+          <textarea
+            {...a}
+            rows={rows}
+            value={value}
+            maxLength={maxLength}
+            placeholder={placeholder}
+            onChange={(e) => onChange(e.target.value)}
+            className={`${input} py-3`}
+          />
         ) : (
           <input {...a} value={value} maxLength={maxLength} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className={input} />
         )
@@ -41,8 +49,20 @@ export function TextInput({
 }
 
 /** Colour picker plus a hex box (either one edits the value). */
-export function ColorInput({ label, value, onChange, field, hint }: { label: string; value: string; onChange: (v: string) => void; field: string; hint?: string }) {
-  const { errorFor } = useSite();
+export function ColorInput({
+  label,
+  value,
+  onChange,
+  field,
+  hint,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  field: string;
+  hint?: string;
+}) {
+  const { errorFor } = useSiteErrors();
   const id = useId();
   const err = errorFor(field);
   return (
@@ -86,7 +106,13 @@ export function MoveButtons({ index, length, onMove, what }: { index: number; le
       <button type="button" disabled={index === 0} onClick={() => onMove(index, index - 1)} aria-label={`Move ${what} up`} className={`${btn.small} !px-2.5`}>
         ↑
       </button>
-      <button type="button" disabled={index === length - 1} onClick={() => onMove(index, index + 1)} aria-label={`Move ${what} down`} className={`${btn.small} !px-2.5`}>
+      <button
+        type="button"
+        disabled={index === length - 1}
+        onClick={() => onMove(index, index + 1)}
+        aria-label={`Move ${what} down`}
+        className={`${btn.small} !px-2.5`}
+      >
         ↓
       </button>
     </span>
@@ -101,7 +127,19 @@ export function move<T>(list: T[], from: number, to: number) {
 }
 
 /** A list of label + link rows: add, remove, reorder. */
-export function LinkListEditor({ items, onChange, base, addLabel = "Add link", max = LIMITS.links }: { items: Link[]; onChange: (v: Link[]) => void; base: string; addLabel?: string; max?: number }) {
+export function LinkListEditor({
+  items,
+  onChange,
+  base,
+  addLabel = "Add link",
+  max = LIMITS.links,
+}: {
+  items: Link[];
+  onChange: (v: Link[]) => void;
+  base: string;
+  addLabel?: string;
+  max?: number;
+}) {
   const set = (i: number, patch: Partial<Link>) => onChange(items.map((l, j) => (j === i ? { ...l, ...patch } : l)));
   return (
     <div>
@@ -110,7 +148,14 @@ export function LinkListEditor({ items, onChange, base, addLabel = "Add link", m
           <li key={i} className="rounded-2xl bg-surface p-3">
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
               <TextInput label="Label" value={l.label} onChange={(v) => set(i, { label: v })} field={`${base}.${i}.label`} maxLength={40} />
-              <TextInput label="Link" value={l.href} onChange={(v) => set(i, { href: v })} field={`${base}.${i}.href`} maxLength={300} placeholder="/shop?sale=1" />
+              <TextInput
+                label="Link"
+                value={l.href}
+                onChange={(v) => set(i, { href: v })}
+                field={`${base}.${i}.href`}
+                maxLength={300}
+                placeholder="/shop?sale=1"
+              />
             </div>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
               <MoveButtons index={i} length={items.length} onMove={(f, t) => onChange(move(items, f, t))} what={`link ${l.label || i + 1}`} />

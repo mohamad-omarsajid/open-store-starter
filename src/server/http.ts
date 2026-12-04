@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import { unstable_rethrow } from "next/navigation";
 import { ZodError, type ZodType } from "zod";
 import { AppError } from "./errors";
@@ -112,4 +113,16 @@ export function hasAnalyticsConsent(req: Request) {
       .map((x) => x.trim())
       .includes("analytics"),
   );
+}
+
+/**
+ * Bookkeeping that the answer doesn't depend on (snapshots, cleanup) runs after the response
+ * is sent, so the shopper never waits for it. Outside a request (tests, scripts) it runs now.
+ */
+export async function afterResponse(task: () => Promise<unknown>): Promise<void> {
+  try {
+    after(task);
+  } catch {
+    await task();
+  }
 }

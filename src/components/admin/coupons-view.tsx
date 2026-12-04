@@ -22,7 +22,19 @@ function offer(c: Pick<Coupon, "type" | "value">) {
   return c.type === "percent" ? `${c.value}% off` : c.type === "fixed" ? `${money(c.value)} off` : "Free delivery";
 }
 
-export function CouponsView({ coupons, products, categories, now, startNew = false }: { coupons: Coupon[]; products: Opt[]; categories: Opt[]; now: number; startNew?: boolean }) {
+export function CouponsView({
+  coupons,
+  products,
+  categories,
+  now,
+  startNew = false,
+}: {
+  coupons: Coupon[];
+  products: Opt[];
+  categories: Opt[];
+  now: number;
+  startNew?: boolean;
+}) {
   const [editing, setEditing] = useState<string | "new" | null>(startNew ? "new" : null);
   const label = (ids: string[], list: Opt[]) => ids.map((id) => list.find((x) => x.id === id)?.label ?? id).join(", ");
 
@@ -188,9 +200,20 @@ function CouponForm({ initial, products, categories, onClose }: { initial?: Coup
       {!initial ? <h2 className="mb-4 font-display text-xl font-bold tracking-[-0.02em]">New coupon</h2> : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Code" hint="Customers type this at checkout." error={errors.code}>
-          {(a) => <input {...a} value={f.code} onChange={(e) => set("code", e.target.value.toUpperCase())} autoComplete="off" spellCheck={false} className={`${input} font-mono uppercase`} />}
+          {(a) => (
+            <input
+              {...a}
+              value={f.code}
+              onChange={(e) => set("code", e.target.value.toUpperCase())}
+              autoComplete="off"
+              spellCheck={false}
+              className={`${input} font-mono uppercase`}
+            />
+          )}
         </Field>
-        <Field label="Description (only you see it)">{(a) => <input {...a} value={f.description} onChange={(e) => set("description", e.target.value)} maxLength={200} className={input} />}</Field>
+        <Field label="Description (only you see it)">
+          {(a) => <input {...a} value={f.description} onChange={(e) => set("description", e.target.value)} maxLength={200} className={input} />}
+        </Field>
       </div>
 
       <fieldset className="mt-4">
@@ -213,7 +236,16 @@ function CouponForm({ initial, products, categories, onClose }: { initial?: Coup
       <div className="mt-3 grid gap-4 sm:grid-cols-3">
         {f.type !== "free_shipping" ? (
           <Field label={f.type === "percent" ? "Percent off" : "Amount off (£)"} error={errors.value}>
-            {(a) => <input {...a} inputMode="decimal" value={f.value} onChange={(e) => set("value", e.target.value)} placeholder={f.type === "percent" ? "10" : "5.00"} className={input} />}
+            {(a) => (
+              <input
+                {...a}
+                inputMode="decimal"
+                value={f.value}
+                onChange={(e) => set("value", e.target.value)}
+                placeholder={f.type === "percent" ? "10" : "5.00"}
+                className={input}
+              />
+            )}
           </Field>
         ) : null}
         <Field label="Minimum order (£)" hint="Empty = any order." error={errors.minSubtotal}>
@@ -222,7 +254,9 @@ function CouponForm({ initial, products, categories, onClose }: { initial?: Coup
       </div>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label="Starts" hint="Empty = now.">{(a) => <input {...a} type="date" value={f.startsAt} onChange={(e) => set("startsAt", e.target.value)} className={input} />}</Field>
+        <Field label="Starts" hint="Empty = now.">
+          {(a) => <input {...a} type="date" value={f.startsAt} onChange={(e) => set("startsAt", e.target.value)} className={input} />}
+        </Field>
         <Field label="Ends" hint="Empty = no end." error={errors.endsAt}>
           {(a) => <input {...a} type="date" value={f.endsAt} onChange={(e) => set("endsAt", e.target.value)} className={input} />}
         </Field>
@@ -269,7 +303,12 @@ function CouponForm({ initial, products, categories, onClose }: { initial?: Coup
       </fieldset>
 
       <div className="mt-4 rounded-2xl bg-surface p-4">
-        <Toggle checked={f.active} onChange={(v) => set("active", v)} label="Coupon is on" hint="Switch off to stop new uses straight away. Past orders keep their discount." />
+        <Toggle
+          checked={f.active}
+          onChange={(v) => set("active", v)}
+          label="Coupon is on"
+          hint="Switch off to stop new uses straight away. Past orders keep their discount."
+        />
       </div>
 
       <SubmitFeedback s={s} />
@@ -291,7 +330,10 @@ function CouponForm({ initial, products, categories, onClose }: { initial?: Coup
               title={initial.redemptions ? `Switch off ${initial.code}?` : `Delete ${initial.code}?`}
               body={
                 initial.redemptions ? (
-                  <p>It has been used {initial.redemptions} times, so it is switched off rather than deleted: customers can&apos;t use it any more, and reports keep its history.</p>
+                  <p>
+                    It has been used {initial.redemptions} times, so it is switched off rather than deleted: customers can&apos;t use it any more, and reports
+                    keep its history.
+                  </p>
                 ) : (
                   <p>The code stops working at once and is removed. It has never been used. This can&apos;t be undone.</p>
                 )

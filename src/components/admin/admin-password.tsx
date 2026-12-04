@@ -85,7 +85,11 @@ export function AdminLoginScreen({ localDefault }: { localDefault: boolean }) {
           setBusy(true);
           setErr(null);
           try {
-            const res = await fetch("/api/admin-login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password }) });
+            const res = await fetch("/api/admin-login", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ password }),
+            });
             const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
             if (!res.ok) {
               setErr(res.status === 429 ? "Too many tries. Wait a minute and try again." : (body?.error?.message ?? "Couldn't sign in. Try again."));
@@ -154,7 +158,13 @@ export function ChangePasswordForm({ first = false, onDone }: { first?: boolean;
         autoFocus={first}
         hint={first ? "The one you just signed in with." : undefined}
       />
-      <PasswordField label="New password" value={next} onChange={setNext} autoComplete="new-password" hint={`At least ${MIN} characters. A short sentence is easy to remember.`} />
+      <PasswordField
+        label="New password"
+        value={next}
+        onChange={setNext}
+        autoComplete="new-password"
+        hint={`At least ${MIN} characters. A short sentence is easy to remember.`}
+      />
       <PasswordField label="Type the new password again" value={again} onChange={setAgain} autoComplete="new-password" />
       {err ? <Notice tone="error">{err}</Notice> : null}
       {ok && !first ? <Notice tone="ok">Password changed. Any other browser signed in to the admin has been signed out.</Notice> : null}

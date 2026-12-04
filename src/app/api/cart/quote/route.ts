@@ -3,7 +3,7 @@ import { getDb, hasDatabase } from "@/db";
 import { GUEST_CART_COOKIE, deleteGuestCart, isGuestCartId, recordGuestCart } from "@/server/cart/service";
 import { z } from "zod";
 import { quoteCart } from "@/server/catalog/cached";
-import { handle, hasAnalyticsConsent, json, readCookie, readJson } from "@/server/http";
+import { afterResponse, handle, hasAnalyticsConsent, json, readCookie, readJson } from "@/server/http";
 import { enforce } from "@/server/security/rate-limit";
 
 /**
@@ -26,7 +26,7 @@ export const POST = handle(async (req) => {
   if (!consent && oldCid) {
     // Consent withdrawn: drop the id cookie and forget its snapshot.
     res.headers.append("set-cookie", `${GUEST_CART_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`);
-    if (hasDatabase() && isGuestCartId(oldCid)) await deleteGuestCart(getDb(), oldCid).catch(() => undefined);
+    if (hasDatabase() && isGuestCartId(oldCid)) await afterResponse(() => deleteGuestCart(getDb(), oldCid).catch(() => undefined));
   }
   if (hasDatabase() && !signedIn && consent) {
     // Anonymous cart snapshot for the abandoned-cart report (random id cookie, no personal data).
@@ -37,7 +37,8 @@ export const POST = handle(async (req) => {
       res.headers.append("set-cookie", `${GUEST_CART_COOKIE}=${cid}; Path=/; Max-Age=${60 * 60 * 24 * 60}; HttpOnly; SameSite=Lax${secure}`);
     }
     const sellable = body.lines.filter((l) => quote.lines.some((q) => q.variantId === l.variantId && q.available));
-    await recordGuestCart(getDb(), cid, sellable, quote.subtotal).catch((err) => console.error("[guest-cart]", err));
+    const id = cid;
+    await afterResponse(() => recordGuestCart(getDb(), id, sellable, quote.subtotal).catch((err) => console.error("[guest-cart]", err)));
   }
   return res;
 });

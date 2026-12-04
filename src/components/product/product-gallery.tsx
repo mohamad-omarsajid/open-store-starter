@@ -61,7 +61,8 @@ export function ProductGallery({ art, brand, name }: { art: ProductArtSpec; bran
               alt={i === 0 ? (art.photoAlt ?? name) : ""}
               fill
               priority={i === 0}
-              sizes={i === 0 ? "(max-width: 1024px) 100vw, 800px" : "(max-width: 1024px) 100vw, 400px"}
+              // One size for every tile: they all show the same photo, so it downloads once (zoomed tiles need the detail anyway).
+              sizes="(max-width: 1024px) 100vw, 800px"
               className="object-cover"
               style={{
                 objectPosition: tile.position,

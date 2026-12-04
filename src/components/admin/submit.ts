@@ -40,7 +40,12 @@ import type { SiteConfig } from "@/config/site";
 
 export type SaveResult =
   | { ok: true; message: string }
-  | { ok: false; reason: "not_wired" | "2fa_fresh_required" | "bad_code" | "invalid" | "error"; message?: string; details?: { path: string; message: string }[] };
+  | {
+      ok: false;
+      reason: "not_wired" | "2fa_fresh_required" | "bad_code" | "invalid" | "error";
+      message?: string;
+      details?: { path: string; message: string }[];
+    };
 
 type Mode = "preview" | "live";
 type ActionResult = { ok: true; data?: unknown } | { ok: false; code: string; message: string; details?: unknown };
@@ -57,7 +62,11 @@ async function live(run: Promise<ActionResult>, message: string): Promise<SaveRe
   if (r.ok) return { ok: true, message };
   if (r.code === "2fa_fresh_required" || r.code === "2fa_required") return { ok: false, reason: "2fa_fresh_required" };
   if (r.code === "bad_code") return { ok: false, reason: "bad_code", message: r.message };
-  const details = Array.isArray(r.details) ? (r.details as { path?: unknown; message?: unknown }[]).filter((x) => typeof x?.message === "string").map((x) => ({ path: String(x.path ?? ""), message: String(x.message) })) : undefined;
+  const details = Array.isArray(r.details)
+    ? (r.details as { path?: unknown; message?: unknown }[])
+        .filter((x) => typeof x?.message === "string")
+        .map((x) => ({ path: String(x.path ?? ""), message: String(x.message) }))
+    : undefined;
   return { ok: false, reason: ["validation", "bad_request", "invalid_input"].includes(r.code) ? "invalid" : "error", message: r.message, details };
 }
 
@@ -66,7 +75,10 @@ async function live(run: Promise<ActionResult>, message: string): Promise<SaveRe
 export type StatusChangeInput = { orderNumber: string; to: string; note?: string; courier?: string; trackingNumber?: string };
 export function submitStatusChange(input: StatusChangeInput, code: string | undefined, mode: Mode) {
   if (mode !== "live") return notWired(false, code);
-  return live(adminChangeStatus({ ...input, to: input.to as "confirmed" }, code), input.to === "cancelled" ? "Order cancelled. The customer has been emailed." : "Status changed. The customer has been emailed.");
+  return live(
+    adminChangeStatus({ ...input, to: input.to as "confirmed" }, code),
+    input.to === "cancelled" ? "Order cancelled. The customer has been emailed." : "Status changed. The customer has been emailed.",
+  );
 }
 
 export type TrackingInput = { orderNumber: string; courier: string; trackingNumber: string };
@@ -106,7 +118,16 @@ export type ProductInput = {
   art?: { kind: string; color: string; accent: string; panel: string; photo?: string; photoAlt?: string } | null;
   /** Only sent when the product has saved images (replaces the rows; images[0] carries the edited alt text). */
   images?: { url: string; alt: string; publicId: string | null; width: number | null; height: number | null }[];
-  variants: { id: string; label: string; sku: string; price: number; compareAt: number | null; stock: number; lowStockThreshold: number; weightGrams: number }[];
+  variants: {
+    id: string;
+    label: string;
+    sku: string;
+    price: number;
+    compareAt: number | null;
+    stock: number;
+    lowStockThreshold: number;
+    weightGrams: number;
+  }[];
 };
 export function submitProduct(input: ProductInput, code: string | undefined, mode: Mode) {
   if (mode !== "live") return notWired(false, code);
@@ -115,25 +136,40 @@ export function submitProduct(input: ProductInput, code: string | undefined, mod
 
 export function submitArchiveProduct(input: { id: string; archive: boolean }, code: string | undefined, mode: Mode) {
   if (mode !== "live") return notWired(true, code);
-  return live(adminSetProductStatus({ id: input.id, status: input.archive ? "archived" : "active" }, code), input.archive ? "Product archived." : "Product restored.");
+  return live(
+    adminSetProductStatus({ id: input.id, status: input.archive ? "archived" : "active" }, code),
+    input.archive ? "Product archived." : "Product restored.",
+  );
 }
 
 export type BulkChange = { variantId: string; sku: string; price?: number; stock?: number };
 export function submitBulkEdit(input: { changes: BulkChange[] }, code: string | undefined, mode: Mode) {
   if (mode !== "live") return notWired(true, code);
   return live(
-    adminBulkUpdateVariants(input.changes.map(({ variantId, price, stock }) => ({ variantId, price, stock })), code),
+    adminBulkUpdateVariants(
+      input.changes.map(({ variantId, price, stock }) => ({ variantId, price, stock })),
+      code,
+    ),
     `${input.changes.length} ${input.changes.length === 1 ? "variant" : "variants"} updated.`,
   );
 }
 
 /** Preview: changes parsed in the browser. Live: the raw CSV goes to the backend importer. */
-export async function submitCsvImport(input: { changes: BulkChange[]; csv: string; dryRun?: boolean }, code: string | undefined, mode: Mode): Promise<SaveResult> {
+export async function submitCsvImport(
+  input: { changes: BulkChange[]; csv: string; dryRun?: boolean },
+  code: string | undefined,
+  mode: Mode,
+): Promise<SaveResult> {
   if (mode !== "live") return notWired(true, code);
   const r = await adminImportProductsCsv(input.csv, Boolean(input.dryRun), code);
   if (r.ok) {
     const d = r.data;
-    const errs = d.errors.length ? ` ${d.errors.length} row(s) had problems: ${d.errors.slice(0, 3).map((e) => `row ${e.row}: ${e.message}`).join("; ")}.` : "";
+    const errs = d.errors.length
+      ? ` ${d.errors.length} row(s) had problems: ${d.errors
+          .slice(0, 3)
+          .map((e) => `row ${e.row}: ${e.message}`)
+          .join("; ")}.`
+      : "";
     return { ok: true, message: `${d.dryRun ? "Check only, nothing saved: " : ""}${d.updated} updated, ${d.created} created.${errs}` };
   }
   return live(Promise.resolve(r), "");
@@ -143,7 +179,10 @@ export async function submitCsvImport(input: { changes: BulkChange[]; csv: strin
 
 export function submitBlockCustomer(input: { customerId: string; blocked: boolean }, code: string | undefined, mode: Mode) {
   if (mode !== "live") return notWired(true, code);
-  return live(adminSetCustomerBlocked({ userId: input.customerId, blocked: input.blocked }, code), input.blocked ? "Customer blocked and signed out." : "Customer unblocked.");
+  return live(
+    adminSetCustomerBlocked({ userId: input.customerId, blocked: input.blocked }, code),
+    input.blocked ? "Customer blocked and signed out." : "Customer unblocked.",
+  );
 }
 
 // ----------------------------- Settings ----------------------------------
@@ -168,7 +207,10 @@ export function submitEmailTemplates(input: { statusSubject: string; footer: str
 
 export function submitMaintenance(input: { enabled: boolean; message: string }, code: string | undefined, mode: Mode) {
   if (mode !== "live") return notWired(true, code);
-  return live(adminUpdateSettings("maintenance", input, code), input.enabled ? "Maintenance mode is on: the shop is closed." : "Maintenance settings saved. The shop is open.");
+  return live(
+    adminUpdateSettings("maintenance", input, code),
+    input.enabled ? "Maintenance mode is on: the shop is closed." : "Maintenance settings saved. The shop is open.",
+  );
 }
 
 export function submitPaymentProvider(input: { id: string; enabled: boolean; values: Record<string, unknown> }, code: string | undefined, mode: Mode) {
@@ -209,7 +251,12 @@ export function submitStockAdjust(input: StockAdjustInput, code: string | undefi
   if (mode !== "live") return notWired(false, code);
   return live(
     adminAdjustStock(
-      { variantId: input.variantId, ...(input.how === "set" ? { set: input.value } : { delta: input.value }), reason: input.reason, note: input.note || undefined },
+      {
+        variantId: input.variantId,
+        ...(input.how === "set" ? { set: input.value } : { delta: input.value }),
+        reason: input.reason,
+        note: input.note || undefined,
+      },
       code,
     ),
     "Stock updated and added to the history.",
@@ -218,10 +265,22 @@ export function submitStockAdjust(input: StockAdjustInput, code: string | undefi
 
 export function submitThreshold(input: { variantId: string; lowStockThreshold: number }, code: string | undefined, mode: Mode) {
   if (mode !== "live") return notWired(false, code);
-  return live(adminRequest("PATCH", `inventory/${encodeURIComponent(input.variantId)}`, { lowStockThreshold: input.lowStockThreshold }, code), "Low-stock level saved.");
+  return live(
+    adminRequest("PATCH", `inventory/${encodeURIComponent(input.variantId)}`, { lowStockThreshold: input.lowStockThreshold }, code),
+    "Low-stock level saved.",
+  );
 }
 
-export type StockMove = { id: string; delta: number; stockAfter: number; reason: string; note: string | null; orderNumber: string | null; by: string | null; at: string };
+export type StockMove = {
+  id: string;
+  delta: number;
+  stockAfter: number;
+  reason: string;
+  note: string | null;
+  orderNumber: string | null;
+  by: string | null;
+  at: string;
+};
 /** Stock history for one variant (loaded when the admin opens it). */
 export async function fetchStockHistory(variantId: string, mode: Mode): Promise<{ ok: true; rows: StockMove[] } | { ok: false; message: string }> {
   if (mode !== "live") {
@@ -261,7 +320,11 @@ export function submitCoupon(input: CouponInput, code: string | undefined, mode:
 export async function submitCouponDelete(input: { id: string }, code: string | undefined, mode: Mode): Promise<SaveResult> {
   if (mode !== "live") return notWired(true, code);
   const r = await adminRequest("DELETE", `coupons/${encodeURIComponent(input.id)}`, undefined, code);
-  if (r.ok) return { ok: true, message: (r.data as { deactivated?: boolean }).deactivated ? "It has been used, so it was switched off instead of deleted." : "Coupon deleted." };
+  if (r.ok)
+    return {
+      ok: true,
+      message: (r.data as { deactivated?: boolean }).deactivated ? "It has been used, so it was switched off instead of deleted." : "Coupon deleted.",
+    };
   return live(Promise.resolve(r), "");
 }
 
@@ -269,12 +332,18 @@ export async function submitCouponDelete(input: { id: string }, code: string | u
 
 export function submitReviewStatus(input: { id: string; status: "approved" | "hidden" }, code: string | undefined, mode: Mode) {
   if (mode !== "live") return notWired(false, code);
-  return live(adminRequest("POST", `reviews/${encodeURIComponent(input.id)}/status`, { status: input.status }, code), input.status === "approved" ? "Review is live on the store." : "Review hidden from the store.");
+  return live(
+    adminRequest("POST", `reviews/${encodeURIComponent(input.id)}/status`, { status: input.status }, code),
+    input.status === "approved" ? "Review is live on the store." : "Review hidden from the store.",
+  );
 }
 
 export function submitReviewReply(input: { id: string; reply: string | null }, code: string | undefined, mode: Mode) {
   if (mode !== "live") return notWired(false, code);
-  return live(adminRequest("POST", `reviews/${encodeURIComponent(input.id)}/reply`, { reply: input.reply }, code), input.reply ? "Reply published." : "Reply removed.");
+  return live(
+    adminRequest("POST", `reviews/${encodeURIComponent(input.id)}/reply`, { reply: input.reply }, code),
+    input.reply ? "Reply published." : "Reply removed.",
+  );
 }
 
 // ----------------------------- Shipping ----------------------------------
@@ -283,7 +352,10 @@ export type ZoneInput = { id?: string; name: string; countries: string[]; sort: 
 export function submitZone(input: ZoneInput, code: string | undefined, mode: Mode) {
   if (mode !== "live") return notWired(true, code);
   const { id, ...body } = input;
-  return live(id ? adminRequest("PUT", `shipping/zones/${encodeURIComponent(id)}`, body, code) : adminRequest("POST", "shipping/zones", body, code), "Zone saved.");
+  return live(
+    id ? adminRequest("PUT", `shipping/zones/${encodeURIComponent(id)}`, body, code) : adminRequest("POST", "shipping/zones", body, code),
+    "Zone saved.",
+  );
 }
 export function submitZoneDelete(input: { id: string }, code: string | undefined, mode: Mode) {
   if (mode !== "live") return notWired(true, code);
@@ -308,7 +380,9 @@ export function submitRate(input: RateInput, code: string | undefined, mode: Mod
   if (mode !== "live") return notWired(true, code);
   const { id, zoneId, ...body } = input;
   return live(
-    id ? adminRequest("PUT", `shipping/rates/${encodeURIComponent(id)}`, body, code) : adminRequest("POST", `shipping/zones/${encodeURIComponent(zoneId)}/rates`, body, code),
+    id
+      ? adminRequest("PUT", `shipping/rates/${encodeURIComponent(id)}`, body, code)
+      : adminRequest("POST", `shipping/zones/${encodeURIComponent(zoneId)}/rates`, body, code),
     "Rate saved.",
   );
 }
@@ -350,7 +424,14 @@ export function submitTaxonomy(input: TaxonomyInput, code: string | undefined, m
   if (mode !== "live") return notWired(false, code);
   const run =
     input.kind === "category"
-      ? adminSaveCategory({ id: input.id, label: input.label, blurb: input.blurb, photo: input.photo, sort: input.sort, seoKeywords: input.seoKeywords?.trim() || null })
+      ? adminSaveCategory({
+          id: input.id,
+          label: input.label,
+          blurb: input.blurb,
+          photo: input.photo,
+          sort: input.sort,
+          seoKeywords: input.seoKeywords?.trim() || null,
+        })
       : adminSaveAttributeValue(input.kind, { slug: input.id, label: input.label, photo: input.photo, sort: input.sort });
   return live(run, `“${input.label}” saved. The shop shows it now.`);
 }
@@ -361,10 +442,15 @@ export function submitTaxonomyOrder(input: { kind: TaxonomyKind; ids: string[] }
   return live(input.kind === "category" ? adminReorderCategories(input.ids) : adminReorderAttributeValues(input.kind, input.ids), "New order saved.");
 }
 
-export async function submitTaxonomyDelete(input: { kind: TaxonomyKind; id: string; label: string }, code: string | undefined, mode: Mode): Promise<SaveResult> {
+export async function submitTaxonomyDelete(
+  input: { kind: TaxonomyKind; id: string; label: string },
+  code: string | undefined,
+  mode: Mode,
+): Promise<SaveResult> {
   if (mode !== "live") return notWired(false, code);
   const r = await (input.kind === "category" ? adminDeleteCategory(input.id) : adminDeleteAttributeValue(input.kind, input.id));
-  if (!r.ok && r.code === "in_use") return { ok: false, reason: "error", message: `“${input.label}” still has products in it. Move them to another category first, then delete it.` };
+  if (!r.ok && r.code === "in_use")
+    return { ok: false, reason: "error", message: `“${input.label}” still has products in it. Move them to another category first, then delete it.` };
   return live(Promise.resolve(r), `“${input.label}” deleted.`);
 }
 
@@ -400,7 +486,10 @@ export async function submitPage(input: PageInput, code: string | undefined, mod
   if (mode !== "live") return notWired(false, code);
   // TODO(backend): switch to adminSavePage(input) once it exists.
   const { id, ...body } = input;
-  return live(id ? adminRequest("PUT", `pages/${encodeURIComponent(id)}`, body, code) : adminRequest("POST", "pages", body, code), `Page “${input.title}” saved.`);
+  return live(
+    id ? adminRequest("PUT", `pages/${encodeURIComponent(id)}`, body, code) : adminRequest("POST", "pages", body, code),
+    `Page “${input.title}” saved.`,
+  );
 }
 
 export function submitPageDelete(input: { id: string; title: string }, code: string | undefined, mode: Mode) {
@@ -420,7 +509,8 @@ export function submitPageOrder(input: { ids: string[] }, code: string | undefin
 /** Runs a live connection test. Read-only: it never changes data. */
 export async function submitDatabaseTest(input: Record<string, never>, code: string | undefined, mode: Mode): Promise<SaveResult> {
   void input;
-  if (mode !== "live") return { ok: false, reason: "error", message: "No database is configured, so there is nothing to test yet. Follow the steps below first." };
+  if (mode !== "live")
+    return { ok: false, reason: "error", message: "No database is configured, so there is nothing to test yet. Follow the steps below first." };
   const r = await adminRequest("POST", "database/test", {}, code);
   if (!r.ok) return live(Promise.resolve(r), "");
   const d = r.data as { ok?: boolean; latencyMs?: number; message?: string };

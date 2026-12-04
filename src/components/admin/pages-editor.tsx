@@ -25,7 +25,23 @@ export type PageItem = {
 };
 
 /** Addresses the shop already uses; a page can't take them. */
-export const RESERVED = ["shop", "product", "cart", "checkout", "account", "admin", "api", "signin", "track", "order", "privacy", "wishlist", "reset-password", "maintenance", "pages"];
+export const RESERVED = [
+  "shop",
+  "product",
+  "cart",
+  "checkout",
+  "account",
+  "admin",
+  "api",
+  "signin",
+  "track",
+  "order",
+  "privacy",
+  "wishlist",
+  "reset-password",
+  "maintenance",
+  "pages",
+];
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const slugify = (s: string) =>
   s
@@ -57,7 +73,9 @@ export function PagesList({ pages }: { pages: PageItem[] }) {
     return (
       <div className="rounded-[24px] bg-white px-6 py-10 text-center">
         <p className="font-display text-xl font-bold">No pages yet</p>
-        <p className="mx-auto mt-1 max-w-md text-ink/70">Pages are for things like About us, Delivery and returns, or Contact. Create one, then show it in the footer.</p>
+        <p className="mx-auto mt-1 max-w-md text-ink/70">
+          Pages are for things like About us, Delivery and returns, or Contact. Create one, then show it in the footer.
+        </p>
         <Link href="/admin/pages/new" className={`${btn.primary} mt-4`}>
           New page
         </Link>
@@ -79,14 +97,22 @@ export function PagesList({ pages }: { pages: PageItem[] }) {
               </p>
             </div>
             <span className="flex flex-wrap gap-1.5">
-              <span className={`rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${p.published ? "bg-ok-soft text-ok" : "bg-line/70 text-ink/70"}`}>{p.published ? "Published" : "Draft"}</span>
+              <span className={`rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${p.published ? "bg-ok-soft text-ok" : "bg-line/70 text-ink/70"}`}>
+                {p.published ? "Published" : "Draft"}
+              </span>
               {p.showInFooter ? <span className="rounded-full bg-accent px-2.5 py-0.5 text-[13px] font-semibold">In footer</span> : null}
             </span>
             <span className="inline-flex gap-1">
               <button type="button" disabled={i === 0} onClick={() => move(i, i - 1)} aria-label={`Move ${p.title} up`} className={`${btn.small} !px-2.5`}>
                 ↑
               </button>
-              <button type="button" disabled={i === list.length - 1} onClick={() => move(i, i + 1)} aria-label={`Move ${p.title} down`} className={`${btn.small} !px-2.5`}>
+              <button
+                type="button"
+                disabled={i === list.length - 1}
+                onClick={() => move(i, i + 1)}
+                aria-label={`Move ${p.title} down`}
+                className={`${btn.small} !px-2.5`}
+              >
                 ↓
               </button>
             </span>
@@ -196,17 +222,37 @@ export function PageForm({ initial, takenSlugs }: { initial: PageItem | null; ta
               </div>
             )}
             <Field label="Text" hint="Blank line = new paragraph.">
-              {(a) => <textarea {...a} rows={16} value={f.body} onChange={(e) => set("body", e.target.value)} maxLength={20000} className={`${input} py-3 leading-relaxed`} />}
+              {(a) => (
+                <textarea
+                  {...a}
+                  rows={16}
+                  value={f.body}
+                  onChange={(e) => set("body", e.target.value)}
+                  maxLength={20000}
+                  className={`${input} py-3 leading-relaxed`}
+                />
+              )}
             </Field>
           </div>
         </Panel>
         <Panel title="SEO">
           <div className="grid gap-4">
             <Field label="SEO title" hint="Leave empty to use the page title." error={errors.seoTitle}>
-              {(a) => <input {...a} value={f.seoTitle} onChange={(e) => set("seoTitle", e.target.value)} placeholder={f.title} maxLength={90} className={input} />}
+              {(a) => (
+                <input {...a} value={f.seoTitle} onChange={(e) => set("seoTitle", e.target.value)} placeholder={f.title} maxLength={90} className={input} />
+              )}
             </Field>
             <Field label="SEO description" hint={`${f.seoDescription.length}/160 characters. Shown under the title in Google.`} error={errors.seoDescription}>
-              {(a) => <textarea {...a} rows={3} value={f.seoDescription} onChange={(e) => set("seoDescription", e.target.value)} maxLength={300} className={`${input} py-3`} />}
+              {(a) => (
+                <textarea
+                  {...a}
+                  rows={3}
+                  value={f.seoDescription}
+                  onChange={(e) => set("seoDescription", e.target.value)}
+                  maxLength={300}
+                  className={`${input} py-3`}
+                />
+              )}
             </Field>
             <KeywordsInput label="SEO keywords" value={f.seoKeywords} onChange={(v) => set("seoKeywords", v)} />
           </div>
@@ -217,8 +263,18 @@ export function PageForm({ initial, takenSlugs }: { initial: PageItem | null; ta
         <div className="space-y-6 lg:sticky lg:top-6">
           <Panel title="Visibility">
             <div className="space-y-4">
-              <Toggle checked={f.published} onChange={(v) => set("published", v)} label="Published" hint="Off: only you can see it here; visitors get “page not found”." />
-              <Toggle checked={f.showInFooter} onChange={(v) => set("showInFooter", v)} label="Show in the footer" hint="Adds a link at the bottom of every page (only while published)." />
+              <Toggle
+                checked={f.published}
+                onChange={(v) => set("published", v)}
+                label="Published"
+                hint="Off: only you can see it here; visitors get “page not found”."
+              />
+              <Toggle
+                checked={f.showInFooter}
+                onChange={(v) => set("showInFooter", v)}
+                label="Show in the footer"
+                hint="Adds a link at the bottom of every page (only while published)."
+              />
             </div>
             {!isNew && initial.published ? (
               <Link href={`/pages/${initial.slug}`} target="_blank" rel="noopener" className={`${btn.secondary} mt-4 w-full`}>

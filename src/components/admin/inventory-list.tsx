@@ -45,7 +45,10 @@ export function InventoryList({ rows }: { rows: InventoryItem[] }) {
     );
   return (
     <div className="overflow-hidden rounded-[24px] bg-white">
-      <div className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1fr)_6rem_6rem_minmax(0,14rem)] gap-3 border-b border-line px-5 py-3 text-sm font-semibold text-ink/60 md:grid" aria-hidden>
+      <div
+        className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1fr)_6rem_6rem_minmax(0,14rem)] gap-3 border-b border-line px-5 py-3 text-sm font-semibold text-ink/60 md:grid"
+        aria-hidden
+      >
         <span>Product · variant</span>
         <span>SKU</span>
         <span className="text-right">In stock</span>
@@ -143,7 +146,16 @@ function AdjustPanel({ r }: { r: InventoryItem }) {
         </fieldset>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           <Field label={how === "set" ? "New stock level" : "Units (+ or −)"} error={err}>
-            {(a) => <input {...a} inputMode="numeric" value={value} onChange={(e) => setValue(e.target.value)} placeholder={how === "set" ? "40" : "+12 or -2"} className={input} />}
+            {(a) => (
+              <input
+                {...a}
+                inputMode="numeric"
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                placeholder={how === "set" ? "40" : "+12 or -2"}
+                className={input}
+              />
+            )}
           </Field>
           <Field label="Reason">
             {(a) => (
@@ -154,7 +166,9 @@ function AdjustPanel({ r }: { r: InventoryItem }) {
               </select>
             )}
           </Field>
-          <Field label="Note (optional)">{(a) => <input {...a} value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} className={input} />}</Field>
+          <Field label="Note (optional)">
+            {(a) => <input {...a} value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} className={input} />}
+          </Field>
         </div>
         <p className="mt-2 text-sm text-ink/70" aria-live="polite">
           {after !== null ? `Stock goes from ${r.stock} to ${after}.` : `Now ${r.stock} in stock.`}
