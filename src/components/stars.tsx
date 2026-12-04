@@ -7,16 +7,16 @@ export function Stars({ rating, className = "h-3.5" }: { rating: number; classNa
           key={i}
           transform={`translate(${i * 20} 0)`}
           d="M10 1.5l2.5 5.3 5.8.7-4.3 4 1.1 5.7L10 14.4 4.9 17.2 6 11.5 1.7 7.5l5.8-.7z"
-          fill={fill}
+          className={fill}
         />
       ))}
     </svg>
   );
   return (
     <span className="relative inline-flex" aria-hidden>
-      {row("#DADAD6")}
+      {row("fill-ink/20")}
       <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${pct}%` }}>
-        {row("#111111")}
+        {row("fill-ink")}
       </span>
     </span>
   );

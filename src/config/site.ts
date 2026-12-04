@@ -164,6 +164,10 @@ export type SiteConfig = {
     corners: "square" | "soft" | "round";
     /** small labels and buttons in CAPITALS with letter spacing */
     uppercaseLabels: boolean;
+    /** shoppers see a light/dark switch in the header (the shop always starts light) */
+    allowDarkMode: boolean;
+    /** the colours used when a shopper switches to dark mode */
+    dark: { ink: string; background: string; panel: string; accent: string; sale: string; line: string };
   };
   announcement: {
     enabled: boolean;
@@ -268,6 +272,8 @@ export const siteDefaults: SiteConfig = {
     bodyFont: "inter",
     corners: "square",
     uppercaseLabels: true,
+    allowDarkMode: true,
+    dark: { ink: "#f2f1ee", background: "#121212", panel: "#1f1f1e", accent: "#34302a", sale: "#ff6b7d", line: "#2f2f2d" },
   },
   announcement: {
     enabled: true,
@@ -433,7 +439,7 @@ export function withSiteDefaults(stored: Partial<SiteConfig> | null | undefined)
     })(),
     // Older saves have no logoMode: a saved logo meant "show the image".
     brand: { ...siteDefaults.brand, ...(s.brand?.logoUrl && !s.brand.logoMode ? { logoMode: "image" as const } : {}), ...s.brand },
-    theme: { ...siteDefaults.theme, ...s.theme },
+    theme: { ...siteDefaults.theme, ...s.theme, dark: { ...siteDefaults.theme.dark, ...s.theme?.dark } },
     announcement: { ...siteDefaults.announcement, ...s.announcement },
     hero: { ...siteDefaults.hero, ...s.hero, slides: (s.hero?.slides ?? siteDefaults.hero.slides).map((x) => ({ ...x, video: x.video ?? "" })) },
     homepage: s.homepage?.length ? s.homepage.map((x) => ({ ...section({ id: x.id, type: x.type }), ...x })) : siteDefaults.homepage,

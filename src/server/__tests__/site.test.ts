@@ -158,3 +158,24 @@ describe("intro (opening animation) and new copy fields", () => {
     expect(parsed.copy).toMatchObject({ deliveryNote: "x", addToBag: siteDefaults.copy.addToBag });
   });
 });
+
+describe("dark mode settings", () => {
+  it("is on by default, and older saves without dark colours get the defaults", () => {
+    expect(siteDefaults.theme.allowDarkMode).toBe(true);
+    const old = { ...siteDefaults.theme } as Partial<typeof siteDefaults.theme>;
+    delete old.allowDarkMode;
+    delete old.dark;
+    const parsed = siteSettingSchema.parse({ theme: old });
+    expect(parsed.theme.allowDarkMode).toBe(true);
+    expect(parsed.theme.dark).toEqual(siteDefaults.theme.dark);
+    // A partial dark palette keeps what was saved and fills the rest.
+    const partial = siteSettingSchema.parse({ theme: { ...siteDefaults.theme, dark: { background: "#000000" } } });
+    expect(partial.theme.dark.background).toBe("#000000");
+    expect(partial.theme.dark.ink).toBe(siteDefaults.theme.dark.ink);
+  });
+
+  it("refuses a dark colour that isn't a hex colour", () => {
+    const bad = siteSchema.safeParse({ ...siteDefaults, theme: { ...siteDefaults.theme, dark: { ...siteDefaults.theme.dark, ink: "red;}" } } });
+    expect(bad.success).toBe(false);
+  });
+});

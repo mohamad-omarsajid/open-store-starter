@@ -100,6 +100,8 @@ export const siteSchema = z.object({
     bodyFont: z.enum(fontIds),
     corners: z.enum(["square", "soft", "round"]),
     uppercaseLabels: z.boolean(),
+    allowDarkMode: z.boolean(),
+    dark: z.object({ ink: color, background: color, panel: color, accent: color, sale: color, line: color }),
   }),
   announcement: z.object({
     enabled: z.boolean(),

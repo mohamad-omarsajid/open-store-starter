@@ -74,8 +74,8 @@ export function Intro({
 
   if ((!config.enabled && !preview) || gone) return null;
 
-  const name = <Word style={style} text={text} fg={fg} uid={uid} />;
-  const mark = logo ? <Logo style={style} src={logo} fg={fg} label={brand.name} /> : null;
+  const name = <Word style={style} text={text} uid={uid} />;
+  const mark = logo ? <Logo style={style} src={logo} label={brand.name} /> : null;
 
   const body =
     shows === "text" ? (
@@ -103,7 +103,10 @@ export function Intro({
 }
 
 /** The name. Water fills the letters through an SVG clip; the other styles animate each letter. */
-function Word({ style, text, fg, uid }: { style: SiteConfig["intro"]["style"]; text: string; fg: string; uid: string }) {
+/** The intro's text colour (a CSS variable, so dark mode can swap it). */
+const FG = "var(--intro-fg)";
+
+function Word({ style, text, uid }: { style: SiteConfig["intro"]["style"]; text: string; uid: string }) {
   if (style === "water") {
     const fs = 100;
     const w = Math.max(240, Math.round(text.length * fs * 0.62));
@@ -119,13 +122,13 @@ function Word({ style, text, fg, uid }: { style: SiteConfig["intro"]["style"]; t
             </text>
           </clipPath>
         </defs>
-        <text x="50%" y="108" textAnchor="middle" fontSize={fs} fontWeight={800} fill="none" stroke={fg} strokeOpacity={0.25} strokeWidth={1.5} style={font}>
+        <text x="50%" y="108" textAnchor="middle" fontSize={fs} fontWeight={800} fill="none" strokeOpacity={0.25} strokeWidth={1.5} style={{ ...font, stroke: FG }}>
           {text}
         </text>
         <g clipPath={`url(#${clip})`}>
           <g className="intro-water-rise">
-            <path className="intro-wave intro-wave-back" d={wave(w, 10)} fill={fg} fillOpacity={0.45} />
-            <path className="intro-wave" d={wave(w, 12)} fill={fg} />
+            <path className="intro-wave intro-wave-back" d={wave(w, 10)} fillOpacity={0.45} style={{ fill: FG }} />
+            <path className="intro-wave" d={wave(w, 12)} style={{ fill: FG }} />
           </g>
         </g>
       </svg>
@@ -134,7 +137,7 @@ function Word({ style, text, fg, uid }: { style: SiteConfig["intro"]["style"]; t
   // Letter by letter: the delay of each letter is spread over the first third of the animation.
   const chars = [...text];
   return (
-    <p className="intro-word" style={{ color: fg }} aria-label={text}>
+    <p className="intro-word" style={{ color: FG }} aria-label={text}>
       {chars.map((c, i) => (
         <span key={i} aria-hidden className="intro-ch" style={{ ["--i" as string]: i, ["--n" as string]: chars.length }}>
           {c === " " ? " " : c}
@@ -145,7 +148,7 @@ function Word({ style, text, fg, uid }: { style: SiteConfig["intro"]["style"]; t
 }
 
 /** The logo image. Water uses it as a mask and fills it with the wave colour. */
-function Logo({ style, src, fg, label }: { style: SiteConfig["intro"]["style"]; src: string; fg: string; label: string }) {
+function Logo({ style, src, label }: { style: SiteConfig["intro"]["style"]; src: string; label: string }) {
   if (style === "water") {
     const mask = { WebkitMaskImage: `url("${src}")`, maskImage: `url("${src}")` } as React.CSSProperties;
     return (
@@ -153,7 +156,7 @@ function Logo({ style, src, fg, label }: { style: SiteConfig["intro"]["style"]; 
         {/* eslint-disable-next-line @next/next/no-img-element -- owner-uploaded logo, faint outline under the fill */}
         <img src={src} alt="" className="intro-logo-ghost" />
         <div className="intro-logo-mask" style={mask}>
-          <div className="intro-logo-water" style={{ background: fg }} />
+          <div className="intro-logo-water" style={{ background: "var(--intro-fg)" }} />
         </div>
       </div>
     );

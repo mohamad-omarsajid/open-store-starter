@@ -23,7 +23,7 @@ async function Form({ searchParams }: { searchParams: Promise<{ next?: string | 
     <>
       {reauth ? (
         <p role="status" className="mb-5 bg-accent-soft p-3.5 text-sm">
-          Your admin sign-in has expired (they last 12 hours). Sign in again to continue.
+          You were signed out. Sign in again to continue.
         </p>
       ) : null}
       <AuthForm next={next} connected={hasDatabase()} googleEnabled={Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET)} />
@@ -38,7 +38,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   return (
     <div className="mx-auto grid max-w-[1240px] grid-cols-[minmax(0,1fr)] gap-8 px-4 pt-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12 lg:pt-12">
       {/* One editorial photo beside the form */}
-      <section className="on-dark relative hidden min-h-[640px] overflow-hidden bg-[#ececea] text-white lg:block" aria-hidden>
+      <section className="on-dark photo-text relative hidden min-h-[640px] overflow-hidden bg-[#ececea] text-white lg:block" aria-hidden>
         {photo ? <Image src={photo} alt="" fill sizes="50vw" className="object-cover" /> : null}
         <span className="shade-up absolute inset-0" />
         <div className="absolute inset-x-0 bottom-0 p-10">

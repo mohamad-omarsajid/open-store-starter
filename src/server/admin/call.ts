@@ -1,5 +1,6 @@
 import "server-only";
 import { headers as nextHeaders } from "next/headers";
+import { connection } from "next/server";
 import { createAdminHandler } from "./router";
 import { adminRoutes } from "./routes";
 import { appUrl } from "../payments/config";
@@ -18,6 +19,7 @@ export async function adminCall<T = unknown>(
   path: string,
   opts: { body?: unknown; query?: Record<string, string | number | boolean | undefined | null> } = {},
 ): Promise<AdminResult<T>> {
+  await connection(); // request-time only (the admin check reads the clock)
   const h = new Headers(await nextHeaders());
   h.delete("content-length");
   if (opts.body !== undefined) h.set("content-type", "application/json");

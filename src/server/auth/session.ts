@@ -1,5 +1,6 @@
 import "server-only";
 import { headers as nextHeaders } from "next/headers";
+import { connection } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb, hasDatabase } from "@/db";
 import * as s from "@/db/schema";
@@ -46,6 +47,9 @@ export async function getSessionFrom(headers: Headers): Promise<CurrentSession |
 
 /** For Server Components and Server Actions (reads next/headers; render inside <Suspense>). */
 export async function getCurrentSession(): Promise<CurrentSession | null> {
+  // Per-request only: the session check reads the clock (expiry), which Next.js
+  // refuses during prerendering unless the render is marked as request-time first.
+  await connection();
   return getSessionFrom(await nextHeaders());
 }
 

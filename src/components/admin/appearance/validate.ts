@@ -41,6 +41,8 @@ export function validateSite(c: SiteConfig): SiteProblem[] {
   // Theme
   for (const k of ["ink", "background", "panel", "accent", "sale", "line"] as const)
     if (!HEX.test(c.theme[k])) p("theme", `theme.${k}`, `${k[0].toUpperCase()}${k.slice(1)} must be a colour like #111111.`);
+  for (const k of ["ink", "background", "panel", "accent", "sale", "line"] as const)
+    if (!HEX.test(c.theme.dark[k])) p("theme", `theme.dark.${k}`, `Dark mode ${k} must be a colour like #111111.`);
 
   // Announcement
   if (c.announcement.enabled && !c.announcement.messages.some((m) => m.trim())) p("announcement", "announcement.messages", "Add a message, or switch the bar off.");

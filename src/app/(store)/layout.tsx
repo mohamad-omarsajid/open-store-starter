@@ -5,7 +5,7 @@ import { Footer } from "@/components/footer";
 import { Toaster } from "@/components/toast";
 import { CookieConsent } from "@/components/cookie-consent";
 import { SiteProvider } from "@/components/site-context";
-import { ThemeStyle } from "@/components/theme-style";
+import { ColorModeGate, ThemeStyle } from "@/components/theme-style";
 import { Intro } from "@/components/intro";
 import { IntroGate } from "@/components/intro-gate";
 import { loadSite, loadTaxonomy } from "@/components/site-data";
@@ -29,7 +29,8 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   const [site, taxonomy] = await Promise.all([loadSite(), loadTaxonomy()]);
   return (
     <SiteProvider value={{ site, taxonomy }}>
-      <ThemeStyle theme={site.theme} announcement={site.announcement} />
+      <ThemeStyle theme={site.theme} announcement={site.announcement} intro={site.intro} />
+      <ColorModeGate allow={site.theme.allowDarkMode} />
       {/* Opening animation: every full page load (or once per visit), never on in-app navigation */}
       <IntroGate intro={site.intro} />
       <Intro config={site.intro} brand={site.brand} />

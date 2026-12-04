@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ColorModeToggle } from "./color-mode-toggle";
 import { useEffect, useRef, useState } from "react";
 import { currencies, type CurrencyCode } from "@/config/store";
 import { t } from "@/config/strings";
@@ -253,6 +254,7 @@ export function Header() {
                 <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" />
               </svg>
             </label>
+            <ColorModeToggle className={icon} />
             <Link href={me ? "/account" : "/signin"} className={`${icon} hidden sm:grid`} aria-label={me ? `Your account, ${me.name}` : t.nav.account}>
               <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" aria-hidden>
                 <circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" strokeWidth="1.6" />

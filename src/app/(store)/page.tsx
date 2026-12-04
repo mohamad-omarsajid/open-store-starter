@@ -77,7 +77,7 @@ async function Section({ s, site, tax }: { s: HomeSection; site: SiteConfig; tax
                 <Link href={`/shop?cat=${c.id}`} className="r-card group relative block aspect-[3/4] overflow-hidden bg-panel">
                   <Image src={c.photo!} alt="" fill sizes="(max-width: 640px) 42vw, (max-width: 1024px) 30vw, 16vw" className="object-cover" />
                   <span className="shade-up absolute inset-0 opacity-70" aria-hidden />
-                  <span className={`absolute inset-x-0 bottom-4 px-2 text-center text-white ${label}`}>{c.label}</span>
+                  <span className={`photo-text absolute inset-x-0 bottom-4 px-2 text-center text-white ${label}`}>{c.label}</span>
                 </Link>
               </li>
             ))}
@@ -100,7 +100,7 @@ async function Section({ s, site, tax }: { s: HomeSection; site: SiteConfig; tax
                 <Link href={`/shop?collection=${d.id}`} className="r-card group relative block aspect-[4/5] overflow-hidden bg-panel">
                   <Image src={d.photo!} alt="" fill sizes="(max-width: 640px) 100vw, 33vw" className="object-cover" />
                   <span className="shade-up absolute inset-0 opacity-60" aria-hidden />
-                  <span className="absolute inset-x-0 bottom-6 flex flex-col items-center gap-3 text-white">
+                  <span className="photo-text absolute inset-x-0 bottom-6 flex flex-col items-center gap-3 text-white">
                     <span className="font-display text-3xl font-semibold tracking-[-0.02em]">{d.label}</span>
                     <span className={`border-b border-white pb-0.5 ${label}`}>Shop now</span>
                   </span>

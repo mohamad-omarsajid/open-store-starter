@@ -156,8 +156,8 @@ export function HeroSlider({ slides, autoplay = true, intervalSeconds = 6 }: { s
               <div
                 className={`absolute inset-x-0 bottom-0 px-5 pb-16 pt-20 sm:px-10 sm:pb-14 ${
                   light
-                    ? "bg-[linear-gradient(to_top,rgb(0_0_0/0.5),rgb(0_0_0/0.2)_55%,rgb(0_0_0/0))] text-white"
-                    : "bg-[linear-gradient(to_top,rgb(255_255_255/0.6),rgb(255_255_255/0))] text-ink"
+                    ? "bg-[linear-gradient(to_top,rgb(0_0_0/0.5),rgb(0_0_0/0.2)_55%,rgb(0_0_0/0))] photo-text text-white"
+                    : "bg-[linear-gradient(to_top,rgb(255_255_255/0.6),rgb(255_255_255/0))] photo-text text-ink"
                 }`}
               >
                 <div className="slide-copy mx-auto max-w-[1440px]">
@@ -184,7 +184,7 @@ export function HeroSlider({ slides, autoplay = true, intervalSeconds = 6 }: { s
       })}
 
       {n > 1 || anyVideo ? (
-        <div className={`absolute bottom-4 right-3 z-10 flex items-center gap-1 sm:bottom-5 sm:right-10 sm:gap-2 ${dark ? "text-ink" : "on-dark text-white"}`}>
+        <div className={`absolute bottom-4 right-3 z-10 flex items-center gap-1 sm:bottom-5 sm:right-10 sm:gap-2 photo-text ${dark ? "text-ink" : "on-dark text-white"}`}>
           {n > 1 ? (
             <>
               <button

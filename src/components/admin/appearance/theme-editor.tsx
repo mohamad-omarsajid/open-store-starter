@@ -25,6 +25,8 @@ export function ThemeEditor() {
   const inkOnBg = contrast(t.ink, t.background);
   const whiteOnInk = contrast("#ffffff", t.ink);
   const saleOnBg = contrast(t.sale, t.background);
+  const d = t.dark;
+  const setDark = (patch: Partial<SiteConfig["theme"]["dark"]>) => update((x) => ({ ...x, theme: { ...x.theme, dark: { ...x.theme.dark, ...patch } } }));
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
@@ -41,6 +43,33 @@ export function ThemeEditor() {
             <ContrastRow ok={whiteOnInk >= 4.5} ratio={whiteOnInk} what="White text on ink buttons" />
             <ContrastRow ok={saleOnBg >= 4.5} ratio={saleOnBg} what="Sale prices on the background" />
           </ul>
+        </Panel>
+
+        <Panel title="Dark mode">
+          <Toggle
+            checked={t.allowDarkMode}
+            onChange={(v) => set({ allowDarkMode: v })}
+            label="Let shoppers switch to dark mode"
+            hint="Shows a moon/sun button in the shop's header. The shop always opens in light mode; a shopper's choice is remembered on their device."
+          />
+          {t.allowDarkMode ? (
+            <>
+              <p className="mt-5 mb-3 text-sm font-semibold">Dark mode colours</p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {colours.map((c) => (
+                  <ColorInput key={c.key} label={c.label} hint={c.hint} value={d[c.key]} onChange={(v) => setDark({ [c.key]: v })} field={`theme.dark.${c.key}`} />
+                ))}
+              </div>
+              <ul className="mt-4 space-y-2" aria-live="polite">
+                <ContrastRow ok={contrast(d.ink, d.background) >= 4.5} ratio={contrast(d.ink, d.background)} what="Dark mode: text on the background" />
+                <ContrastRow ok={contrast(d.background, d.ink) >= 4.5} ratio={contrast(d.background, d.ink)} what="Dark mode: button text on buttons" />
+                <ContrastRow ok={contrast(d.sale, d.background) >= 4.5} ratio={contrast(d.sale, d.background)} what="Dark mode: sale prices on the background" />
+              </ul>
+              <div className="mt-5">
+                <ThemePreview config={{ ...draft, theme: { ...t, ...d } }} title="Dark mode preview" />
+              </div>
+            </>
+          ) : null}
         </Panel>
 
         <Panel title="Fonts">
@@ -114,7 +143,7 @@ function FontPicker({ legend, value, onChange }: { legend: string; value: string
 }
 
 /** A small, faithful mock of the storefront using the draft theme (inline CSS variables). */
-export function ThemePreview({ config }: { config: SiteConfig }) {
+export function ThemePreview({ config, title = "Live preview" }: { config: SiteConfig; title?: string }) {
   const t = config.theme;
   const r = cornerRadius[t.corners];
   const label: React.CSSProperties = t.uppercaseLabels ? { textTransform: "uppercase", letterSpacing: "0.12em", fontSize: 11 } : { fontSize: 13 };
@@ -128,8 +157,8 @@ export function ThemePreview({ config }: { config: SiteConfig }) {
   } as React.CSSProperties;
   const ann = config.announcement;
   return (
-    <section aria-label="Live preview" className="overflow-hidden rounded-[24px] border border-line bg-white">
-      <p className="border-b border-line px-4 py-2 text-sm font-semibold text-ink/65">Live preview</p>
+    <section aria-label={title} className="overflow-hidden rounded-[24px] border border-line bg-white">
+      <p className="border-b border-line px-4 py-2 text-sm font-semibold text-ink/65">{title}</p>
       <div style={{ ...vars, background: "var(--p-bg)", color: "var(--p-ink)", fontFamily: fontVar(t.bodyFont) }}>
         {ann.enabled ? (
           <div className="px-3 py-1.5 text-center" style={{ background: ann.background, color: ann.text, ...label }}>
