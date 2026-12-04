@@ -1,363 +1,206 @@
-# Open source e-commerce starter
+<div align="center">
 
-A complete online shop you can clone, connect to your own accounts and run yourself: storefront,
-checkout with Stripe / PayPal / cash on delivery, order tracking, and a full admin panel where
-everything (name, logo, colours, fonts, home page, menus, pages, products, shipping, tax, payments)
-is changed without touching code.
+# Kiosk
 
-Built with **Next.js 16** (App Router, TypeScript), **PostgreSQL** via **Drizzle ORM**, **Better Auth**,
-Tailwind CSS. One app: pages, API routes and server actions deploy together.
+### An open-source online store that is 100% editable from its admin, no code needed
 
-> The bundled sample store sells clothing. Nothing in the code is tied to it: replace the sample data
-> or delete it and add your own products in the admin.
+Storefront, checkout, payments, orders and a complete admin panel in one Next.js app.<br>
+Every word, photo, colour, font, section, size, menu and animation is changed from the admin.
 
----
+[**Documentation**](docs/README.md) · [**Quick start**](#quick-start) · [**Admin guide**](docs/editing-the-website.md) · [**Go live**](docs/going-live.md)
 
-## Contents
+![Next.js 16](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs) ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15%2B-4169e1?logo=postgresql&logoColor=white) ![100% editable](https://img.shields.io/badge/storefront-100%25%20editable-2ea44f)
 
-Running the shop day to day (admin A to Z, Google sign-in step by step): see **[STORE-GUIDE.md](STORE-GUIDE.md)**.
+</div>
 
-- [Features](#features)
-- [Requirements](#requirements)
-- [Quick start (temporary database, 5 minutes)](#quick-start-temporary-database-5-minutes)
-- [Switch to a real database (Neon / Postgres)](#switch-to-a-real-database-neon--postgres)
-- [Admin login](#admin-login)
-- [Environment variables](#environment-variables)
-- [Connecting services](#connecting-services) (Google, Stripe, PayPal, Resend, Cloudinary, Turnstile)
-- [Deploy](#deploy)
-- [Scripts](#scripts)
-- [Testing](#testing)
-- [Project structure](#project-structure)
-- [Security](#security)
-- [Updating](#updating)
-- [Licence](#licence)
+<p align="center">
+  <img src="docs/images/walkthrough.gif" alt="A short walkthrough: the shop, the admin dashboard, editing the store name with a live preview, changing the theme, resizing a home page section by dragging, the opening animation styles, and the products list" width="900">
+</p>
 
 ---
 
-## Features
+## 100% editable
 
-**Storefront**
-- Home page built from sections you arrange in admin (hero slider, category and department tiles,
-  new in, featured, on sale, best sellers, recently viewed, banners, text blocks)
-- Search with typo tolerance ("hodie" finds hoodies), instant suggestions and price phrases ("under 20")
-- Filters (department, category, brand, price, range, rating, in stock, on sale, featured) kept in the URL
-- Product variants (e.g. sizes) with their own price, SKU and stock; low-stock and sold-out states
-- Cart and wishlist for guests (on the device) and customers (saved), merged after sign-in
-- Sign-in at checkout: email + password or Google
-- Checkout: address, delivery option, coupon, payment; every price, tax, delivery charge and discount
-  is recalculated on the server
-- Order confirmation, status emails, public order tracking (order number + email)
-- Verified-buyer reviews with photos; your own pages (About us, Delivery & returns, FAQ…)
-- Currencies (GBP, USD, PKR by default) with your own exchange rates
-- Cookie consent, privacy page, maintenance mode (503 page), sitemap and robots
+Nothing customers see is locked in code. From the admin you control:
 
-**Admin** (one password, optional authenticator-app 2FA)
-- Dashboard that explains the numbers (today vs yesterday, this week vs last week, alerts)
-- Products (variants, images, SEO, featured, bulk edit, CSV import/export), inventory with stock history
-- Orders (status timeline, courier + tracking, refunds, printable invoice and packing slip)
-- Customers (spend, history, block), coupons (all rule types, usage), reviews (approve, hide, reply)
-- Shipping zones and rates, tax, payment methods and keys, reports with CSV export
-- Appearance: brand, logo, opening animation, theme colours and fonts, home page, announcement bar,
-  navigation and footer, SEO, shop wording
-- Categories, departments and ranges; pages; settings; maintenance; database status; audit log
+| Area                         | What you can change                                                                                                                                    |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 🏷️ **Brand**                 | Store name, tagline, logo, logo size, browser tab icon                                                                                                 |
+| 🎨 **Theme**                 | Six colours, a dark mode, heading and body fonts, corner style, capitals                                                                               |
+| 🧱 **Home page**             | Sections in any order: hero slides (photo, phone photo, video), category and department tiles, product rows, banners, text. Show, hide, add, duplicate |
+| 📐 **Sizes**                 | Drag any section's edges to set its width, height and spacing, or type exact pixels                                                                    |
+| ✨ **Opening animation**     | Seven styles, or none, with your own colours and timing                                                                                                |
+| 🧭 **Navigation and footer** | Header links, menu, footer columns, perks, social links, newsletter, copyright                                                                         |
+| 🔎 **SEO and texts**         | Titles, descriptions, share image, keywords, button labels and short messages                                                                          |
+| 📄 **Pages**                 | About us, FAQ, delivery, policies, each with its own SEO, shown in the footer                                                                          |
+| 🛍️ **Catalogue**             | Products, variants, stock, categories, departments, ranges, CSV import and export                                                                      |
+| 🚚 **Selling**               | Delivery zones and rates, tax, currencies, coupons, payment methods, order emails                                                                      |
 
-**Payments** are plugins (`plugins/payments/`): Stripe, PayPal and cash on delivery ship built in. An order
-is marked paid only by a verified, idempotent gateway webhook.
+Changes stay in a draft until you press **Save**; then open shop tabs update within seconds.
 
----
-
-## Requirements
-
-- **Node.js 20.9 or newer** (developed on Node 24) and npm
-- For production: a PostgreSQL 15+ database. [Neon](https://neon.tech) has a free plan that needs no card.
-  For local development you don't need anything: the project ships a temporary database.
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/admin-home-sections.jpg" alt="Home page sections with a drag-to-resize box"><br><sub><b>Home page sections:</b> drag to resize, reorder, show or hide</sub></td>
+    <td width="50%"><img src="docs/images/admin-theme.jpg" alt="Theme editor with live preview"><br><sub><b>Theme:</b> colours, fonts and corners with a live preview</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/admin-dashboard.jpg" alt="Admin dashboard"><br><sub><b>Dashboard:</b> the numbers explained, and what needs attention</sub></td>
+    <td><img src="docs/images/admin-intro.jpg" alt="Opening animation styles"><br><sub><b>Opening animation:</b> pick a style or switch it off</sub></td>
+  </tr>
+</table>
 
 ---
 
-## Quick start (temporary database, 5 minutes)
+## The shop
+
+<table>
+  <tr>
+    <td width="74%"><img src="docs/images/shop-home.jpg" alt="Shop home page with the hero slider and New in"><br><sub><b>Home page</b>, built from the sections you arrange</sub></td>
+    <td width="26%"><img src="docs/images/shop-phone.jpg" alt="Shop home page on a phone"><br><sub><b>On a phone</b></sub></td>
+  </tr>
+</table>
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/shop-catalog.jpg" alt="All products with department tabs, category chips, sorting and filters"><br><sub><b>Catalogue</b> with search, filters and sorting</sub></td>
+    <td width="50%"><img src="docs/images/shop-product.jpg" alt="Product page with photos, sizes and Add to bag"><br><sub><b>Product page</b> with sizes, stock and reviews</sub></td>
+  </tr>
+</table>
+
+- **Search** that forgives typos ("hodie" finds hoodies), with instant suggestions and price phrases ("under 20")
+- **Filters** by department, category, brand, price, range, rating, stock and sale, kept in the address
+- **Variants** (sizes or anything else) with their own price, SKU and stock; low-stock and sold-out states
+- **Bag and wishlist** for guests and customers, merged when a guest signs in
+- **Accounts** with email and password, or [Google](docs/google-sign-in.md)
+- **Checkout** with address, delivery option, coupon and payment, every amount recalculated on the server
+- **Payments**: Stripe, PayPal, cash on delivery, and your own methods (bank transfer, EasyPaisa, JazzCash…)
+- **After the order**: confirmation, status emails, and tracking by order number and email
+- **Reviews** from verified buyers with photos; **currencies** with your own exchange rates
+- **Dark mode**, cookie consent, privacy page, maintenance mode, sitemap, phone-first design
+
+---
+
+## The admin
+
+| Area                            | What you do there                                                                                                         |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| **Dashboard and reports**       | Today and this week compared, a 14-day chart, alerts, and reports with CSV export                                         |
+| **Orders**                      | Placed → Confirmed → Packed → Shipped → Delivered, couriers and tracking, refunds, invoices and packing slips             |
+| **Customers, coupons, reviews** | Spend and history, blocking; percentage, fixed and free-delivery codes; approve, hide and reply                           |
+| **Catalogue**                   | Products, variants, photos, SEO, bulk edit, CSV, inventory with stock history                                             |
+| **Appearance and pages**        | Everything in [100% editable](#100-editable)                                                                              |
+| **Shipping, tax, payments**     | Zones and rates, tax rules, payment keys stored encrypted                                                                 |
+| **Settings**                    | Contact details, currencies, password and authenticator code, email templates, maintenance, database health, activity log |
+
+Read the full [admin guide](docs/README.md#guides).
+
+---
+
+## Quick start
+
+You need **[Node.js](https://nodejs.org) 20.9+**. No database to install: a temporary one is included.
 
 ```bash
-git clone <your-fork-url> store
+git clone https://github.com/mohamad-omarsajid/open-store-starter.git store
 cd store
 npm ci
-cp .env.example .env.local        # Windows PowerShell: Copy-Item .env.example .env.local
+cp .env.example .env.local      # Windows PowerShell: Copy-Item .env.example .env.local
 ```
 
-Open `.env.local` and set at least:
+In `.env.local`, set `BETTER_AUTH_SECRET` (32+ random characters) and `ADMIN_EMAIL` (your email). Then,
+in two terminals:
 
 ```bash
-BETTER_AUTH_SECRET=<32+ random characters>   # openssl rand -base64 32
-ADMIN_EMAIL=<your email>
-ADMIN_PASSWORD=<a long random starting password (live site only)>
+npm run db:dev     # terminal 1: temporary database with a sample store (leave running)
+npm run dev        # terminal 2: the website (leave running)
 ```
 
-The `DATABASE_URL` in `.env.example` already points at the temporary database. Start it (terminal 1):
+| Address                         | What opens                                                                         |
+| ------------------------------- | ---------------------------------------------------------------------------------- |
+| **http://localhost:3000**       | The shop                                                                           |
+| **http://localhost:3000/admin** | The admin. Starting password `admin` (on your computer only), then choose your own |
+
+Step by step: [Getting started](docs/getting-started.md).
+
+---
+
+## Documentation
+
+| Guide                                                          | What it covers                                                         |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [1. Getting started](docs/getting-started.md)                  | Install and run on your computer                                       |
+| [2. Admin access](docs/admin-access.md)                        | Password, authenticator code, forgotten password, secret admin address |
+| [3. Google sign-in](docs/google-sign-in.md)                    | Step by step, on localhost and on a live site                          |
+| [4. Editing the website](docs/editing-the-website.md)          | Brand, theme, home page, sizes, animation, menus, SEO, pages           |
+| [5. Products and catalogue](docs/catalog.md)                   | Products, variants, stock, categories, CSV                             |
+| [6. Orders and customers](docs/orders-and-customers.md)        | Dashboard, reports, orders, refunds, coupons, reviews                  |
+| [7. Shipping, tax and payments](docs/shipping-tax-payments.md) | Zones, rates, tax, Stripe, PayPal, cash on delivery                    |
+| [8. Store settings](docs/settings.md)                          | Currencies, emails, maintenance, database, activity log                |
+| [9. Going live](docs/going-live.md)                            | Database, hosting, environment variables, services, checklist          |
+| [10. How it works](docs/how-it-works.md)                       | Drafts, saving, orders, security, the code                             |
+| [11. Problems and fixes](docs/troubleshooting.md)              | Common problems and solutions                                          |
+| [BACKEND.md](BACKEND.md)                                       | Developer reference: server functions, routes, rules                   |
+
+---
+
+## Going live in short
+
+1. Create a free Postgres database at [Neon](https://neon.tech).
+2. Deploy to [Vercel](https://vercel.com), Railway, Render, Hostinger or a VPS.
+3. Set the environment variables: `DATABASE_URL`, `APP_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`,
+   `ADMIN_EMAIL`, `ADMIN_PASSWORD` (plus email, images and payments when you use them).
+4. Run `npm run setup` once against the live database.
+5. Open `/admin`, sign in with `ADMIN_PASSWORD`, and choose your own password.
+
+Everything in detail: [Going live](docs/going-live.md).
+
+---
+
+## Commands
+
+| Command                                                 | What it does                                                                                                |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                                           | Development server on http://localhost:3000                                                                 |
+| `npm run db:dev`                                        | Temporary Postgres on port 5433, with tables and a sample store (keep it running)                           |
+| `npm run setup`                                         | Tables, default settings, sample products and the admin account (safe to repeat; `-- --no-sample` for none) |
+| `npm run db:migrate`                                    | Apply new database changes after an update                                                                  |
+| `npm run db:generate`                                   | Create a migration after editing `src/db/schema.ts`                                                         |
+| `npm run db:studio`                                     | Browse the database in Drizzle Studio                                                                       |
+| `npm run build` / `npm start`                           | Production build and server                                                                                 |
+| `npm run admin:reset-password`                          | Forgot the admin password: go back to the starting password                                                 |
+| `npm run backup`                                        | Back up the database (`-- --restore <file>` to load one)                                                    |
+| `npm test`                                              | Tests, against an in-memory Postgres (no setup needed)                                                      |
+| `npm run typecheck` / `npm run lint` / `npm run format` | TypeScript, ESLint, Prettier                                                                                |
+
+---
+
+## Built with
+
+[Next.js 16](https://nextjs.org) (App Router, React 19) · [TypeScript](https://www.typescriptlang.org) ·
+[PostgreSQL](https://www.postgresql.org) with [Drizzle ORM](https://orm.drizzle.team) ·
+[Better Auth](https://www.better-auth.com) · [Tailwind CSS](https://tailwindcss.com) ·
+[Zod](https://zod.dev) · [Vitest](https://vitest.dev) · [PGlite](https://pglite.dev) for the local database
+
+**Quality checks:** every pull request runs type checking, linting, the test suite, a production build,
+secret scanning and a dependency audit ([CI workflow](.github/workflows/ci.yml)).
+
+**Security:** prices, stock and payments are decided on the server; payments are confirmed only by
+verified webhooks; keys are kept in environment variables or encrypted. See
+[How it works → Security](docs/how-it-works.md#security) and [SECURITY.md](SECURITY.md).
+
+---
+
+## Contributing
+
+Issues and pull requests are welcome. Before opening a pull request, run:
 
 ```bash
-npm run db:dev
+npm run typecheck && npm run lint && npm test
 ```
 
-This starts a real Postgres (PGlite, compiled to WebAssembly) on `127.0.0.1:5433`, creates the tables and
-loads the sample store. Data is kept in `.data/pglite` (gitignored). Leave it running. Then (terminal 2):
-
-```bash
-npm run dev
-```
-
-Open http://localhost:3000. The shop, search, accounts and checkout (cash on delivery) all work.
-
-**Admin on your computer:** open http://localhost:3000/admin and enter `admin`, then choose your own password.
-(`ALLOW_DEV_ADMIN_LOGIN=1` also shows a one-click **Sign in as admin (local development only)** button on /signin;
-it works only in development with a database on localhost.)
-
-> **The temporary database is for development only.** It runs on your machine, holds one connection at a
-> time and is not backed up. Admin → Settings → Database shows which database you're on.
-
-**No database at all?** Remove `DATABASE_URL` from `.env.local`: the shop runs on the built-in sample data
-(browsing and search only; sign-in, checkout and saving in admin need a database).
-
----
-
-## Switch to a real database (Neon / Postgres)
-
-1. Create a free project at [neon.tech](https://neon.tech) and copy its connection string
-   (it ends with `?sslmode=require`).
-2. In `.env.local` replace `DATABASE_URL` with it and set `DATABASE_POOL_MAX=5`.
-3. Create the tables, store defaults, sample products and the admin account:
-
-   ```bash
-   npm run setup
-   ```
-
-   `npm run setup -- --no-sample` skips the sample products. Running setup again is safe.
-4. `npm run dev`
-
-Any Postgres 15+ works (Supabase, Railway, RDS, your own server); `pg_trgm` must be allowed (it is on Neon).
-To move data from the temporary database: `npm run backup` (with the old URL), then `npm run db:migrate` and
-`npm run backup -- --restore backups/<file>.json.gz` (with the new URL).
-
----
-
-## Admin login
-
-The admin is opened with **one password**, for the account in `ADMIN_EMAIL`.
-
-1. Set `ADMIN_EMAIL`, then run `npm run setup` (or `npm run db:dev` on your computer).
-2. Open `/admin` (or your `ADMIN_PATH`) and enter the starting password:
-   - on your own computer with the temporary database: `admin`
-   - on a live site: the value of `ADMIN_PASSWORD` in your host's settings (required there; "admin" never works on a live site)
-3. You're asked to choose your own password straight away. Nothing else opens until you do.
-4. That browser stays signed in (up to `ADMIN_SESSION_DAYS`, default 400) until you press **Sign out**.
-   Change the password any time in **Settings → Password & security** (or **Change password** in the sidebar);
-   doing so signs out every other browser.
-
-Forgot the password? Run `npm run admin:reset-password` where the store's `DATABASE_URL` is set. It removes the
-chosen password and signs the admin out everywhere; the starting password works again and you choose a new one.
-
-Optional extra: turn on an authenticator-app code in Settings → Password & security. Signing in to the shop
-with the admin's email (Google or the email form) does not open the admin; only the admin password does.
-
-Customers sign in with email + password or Google from the shop. The admin link appears in the account menu
-only for the admin.
-
----
-
-## Environment variables
-
-`.env.example` lists every variable with comments. Summary:
-
-| Variable | Required | What it does |
-| --- | --- | --- |
-| `DATABASE_URL` | for accounts, checkout, admin | Postgres connection string (temporary DB or Neon) |
-| `DATABASE_POOL_MAX` | no | Max DB connections per server (2 for the temporary DB, 5 for Neon) |
-| `APP_URL`, `BETTER_AUTH_URL` | yes | Public address of the shop, no trailing slash (https in production) |
-| `BETTER_AUTH_SECRET` | yes | 32+ random characters; signs sessions |
-| `ADMIN_EMAIL` | yes | The admin account's email |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | for admin + Google sign-in | Google OAuth client |
-| `REQUIRE_EMAIL_VERIFICATION` | no | `true` = customers confirm their email first |
-| `ALLOW_DEV_ADMIN_LOGIN` | local dev only | `1` = admin sign-in button without Google (only with a localhost DB, never in production) |
-| `ADMIN_PATH` | recommended | Secret admin address, e.g. `/manage-7k2x` (then `/admin` is 404) |
-| `ENCRYPTION_KEY` | recommended | Encrypts payment keys and the 2FA secret (`openssl rand -base64 32`) |
-| `ADMIN_PASSWORD` | on a live site | Starting admin password until you choose your own (locally it's `admin`) |
-| `ADMIN_SESSION_DAYS` | no | Days a browser stays signed in to the admin (default 400) |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | recommended | Cloudflare bot check on sign-in and checkout |
-| `RATE_LIMIT_STORE` | no | `memory` (one server) or `database` (several) |
-| `TRUSTED_ORIGINS` | no | Extra allowed origins (staging domains) |
-| `CSP_IMG_HOSTS`, `CSP_CONNECT_HOSTS` | no | Extra hosts for the Content Security Policy |
-| `CRON_SECRET` | recommended | Protects `POST /api/cron/expire-orders` |
-| `RESEND_API_KEY`, `EMAIL_FROM` | for email | Order and password emails (printed to the log without them) |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | recommended | Image storage + CDN |
-| `UPLOAD_DIR` | no | Where uploads go without Cloudinary (default `.data/uploads`) |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | for Stripe | Or enter them in Admin → Payments |
-| `PAYPAL_MODE`, `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID` | for PayPal | Or enter them in Admin → Payments |
-| `STORE_COUNTRY`, `STORE_TIMEZONE` | no | Defaults for setup and the dashboard |
-| `UPDATE_REPO` | no | `owner/name` checked for "New version available" |
-| `BACKUP_DIR`, `BACKUP_KEEP` | no | `npm run backup` folder and how many to keep |
-| `PGLITE_PORT`, `PGLITE_DIR` | no | Temporary database port and folder |
-| `ROUTES_DB_URL`, `E2E_ALLOW` | tests only | Leave empty |
-
-Only `NEXT_PUBLIC_*` values reach the browser. Never commit `.env.local`.
-
----
-
-## Connecting services
-
-All are optional except Google (needed for the admin). Each has a free tier.
-
-### Google sign-in
-1. [Google Cloud Console](https://console.cloud.google.com) → APIs & Services → OAuth consent screen (External).
-2. Credentials → Create credentials → OAuth client ID → Web application.
-3. Authorised redirect URI: `http://localhost:3000/api/auth/callback/google` (and your live
-   `https://your-domain/api/auth/callback/google`).
-4. Copy the client ID and secret into `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
-
-### Stripe
-1. [dashboard.stripe.com](https://dashboard.stripe.com) → Developers → API keys → copy the secret key (`sk_test_…`).
-2. Developers → Webhooks → Add endpoint `https://your-domain/api/webhooks/stripe` with events
-   `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`,
-   `checkout.session.expired`, `refund.created`, `refund.updated`. Copy the signing secret (`whsec_…`).
-3. Enter both in Admin → Payments → Stripe (or the env variables) and switch Stripe on.
-   Local testing: `stripe listen --forward-to localhost:3000/api/webhooks/stripe`.
-
-### PayPal
-1. [developer.paypal.com](https://developer.paypal.com) → Apps & Credentials → create an app (Sandbox first).
-2. Add a webhook `https://your-domain/api/webhooks/paypal` with `PAYMENT.CAPTURE.COMPLETED`,
-   `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.DECLINED`, `PAYMENT.REFUND.COMPLETED`; copy the webhook ID.
-3. Enter client ID, secret, webhook ID and mode in Admin → Payments → PayPal.
-
-### Cash on delivery
-On by default. Set allowed countries and the maximum order value in Admin → Payments.
-
-### Resend (email)
-1. [resend.com](https://resend.com) → add and verify your domain → create an API key.
-2. Set `RESEND_API_KEY` and `EMAIL_FROM` (an address on the verified domain).
-
-### Cloudinary (images)
-1. [cloudinary.com](https://cloudinary.com) → Dashboard → copy cloud name, API key and API secret.
-2. Set the three `CLOUDINARY_*` variables. Without them uploads are stored on the server (`UPLOAD_DIR`).
-
-### Cloudflare Turnstile (bot check)
-Cloudflare dashboard → Turnstile → add a site → set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
-
----
-
-## Deploy
-
-### Vercel
-1. Push your fork to GitHub and import it at [vercel.com/new](https://vercel.com/new).
-2. Add every variable from your `.env.local` in Project → Settings → Environment Variables, with
-   `APP_URL` / `BETTER_AUTH_URL` set to your Vercel or custom domain and `DATABASE_URL` pointing at **Neon**
-   (the temporary database does not work on Vercel).
-3. Run `npm run setup` once from your computer against the Neon URL (or add it as a build step).
-4. Deploy. Add the Google redirect URI and the Stripe/PayPal webhooks for the live domain.
-5. Images: use Cloudinary (Vercel's filesystem is not persistent).
-6. Scheduled job: add a Vercel Cron (or cron-job.org) calling `POST /api/cron/expire-orders` with
-   `Authorization: Bearer <CRON_SECRET>` every 15 minutes.
-
-Note: Vercel's Hobby plan is for non-commercial use; a live shop needs Pro.
-
-### Any Node.js host (Hostinger Business/Cloud, Railway, a VPS)
-```bash
-npm ci
-npm run setup        # once, against your production DATABASE_URL
-npm run build
-npm start            # serves on port 3000 (PORT=xxxx to change)
-```
-
----
-
-## Scripts
-
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Development server on http://localhost:3000 |
-| `npm run db:dev` | Temporary Postgres on 127.0.0.1:5433 + migrations + sample data if empty (keep running) |
-| `npm run db:local` | Same database server without the setup step (`-- --memory` keeps nothing) |
-| `npm run setup` | Migrations, store defaults, sample catalogue (if empty) and the admin account; safe to repeat |
-| `npm run db:migrate` | Apply new migrations only |
-| `npm run db:generate` | Create the next numbered migration after editing `src/db/schema.ts` |
-| `npm run db:studio` | Drizzle Studio (browse the database) |
-| `npm run build` / `npm start` | Production build / server |
-| `npm test` | Unit and integration tests (in-memory Postgres; no setup needed) |
-| `npm run typecheck` / `npm run lint` | TypeScript / ESLint |
-| `npm run format` / `npm run format:check` | Prettier |
-| `npm run backup` | Database backup (`pg_dump` if installed, else gzipped JSON); `-- --restore <file>` to load |
-
----
-
-## Testing
-
-```bash
-npm test
-```
-
-Tests run against an in-memory Postgres (PGlite) with the real migrations: pricing, coupons, tax and
-shipping, checkout and stock locking, payments and webhooks (Stripe signature, PayPal verification,
-idempotency, amount checks), refunds, reviews, search, admin guard and 2FA, CSV import/export, reports,
-pages, site settings validation.
-
-Live route tests (real HTTP handlers + Better Auth over the Postgres wire protocol):
-
-```bash
-npm run db:dev            # terminal 1
-ROUTES_DB_URL=postgresql://postgres:postgres@127.0.0.1:5433/postgres?sslmode=disable npx vitest run routes
-```
-
-CI (`.github/workflows/ci.yml`) runs typecheck, lint, tests, a production build, secret scanning (gitleaks)
-and `npm audit` on every pull request. Dependabot keeps dependencies up to date.
-
----
-
-## Project structure
-
-```
-src/
-  app/
-    (store)/            shop pages: home, shop, product, cart, checkout, account, order, track, pages…
-    admin/              admin panel (server-guarded)
-    api/                route handlers (auth, cart, checkout, webhooks, admin, uploads…)
-    maintenance/        503 page
-    sitemap.ts, robots.ts
-  components/           UI components (shop and admin)
-  config/               store.ts (store defaults), site.ts (editable look & content contract), strings.ts
-  data/                 sample catalogue (seed.ts) and shared types
-  db/                   schema.ts, numbered SQL migrations, seed loader
-  lib/                  catalog.ts (cached catalog reads), filters, browser helpers (auth client, api)
-  server/               business logic: pricing, checkout, orders, payments, auth, admin, search,
-                        settings, pages, uploads, security
-  proxy.ts              security headers + CSP, CSRF check, secret admin path, maintenance mode
-plugins/payments/       stripe, paypal, cod, _template (add your own gateway here)
-scripts/                setup, dev database, backups, test helpers
-BACKEND.md              backend reference: every server function, route and rule
-```
-
-Customise in `src/config/` and through the admin; keep core changes in `src/server` to a minimum so updates
-merge cleanly.
-
----
-
-## Security
-
-- Prices, stock, discounts, tax and order status are decided on the server, inside database transactions.
-- Admin: one password (hashed; a starting password that must be replaced on first sign-in, and "admin" only
-  on a local setup), admin role in the database, rate-limited sign-in, optional authenticator-app 2FA (fresh
-  code for sensitive actions), every admin action in an audit log.
-- Zod validation on every endpoint, rate limits, CSRF origin checks, CSP/HSTS/frame headers, Turnstile.
-- Payment webhooks verified by signature and processed once; no card data touches this server.
-- Uploads checked by file signature and size (no SVG); payment keys and the 2FA secret encrypted at rest.
-- `.env*` files are gitignored; only `.env.example` (placeholders) is committed.
-
-Report vulnerabilities privately to the maintainers rather than in a public issue.
-
----
-
-## Updating
-
-Releases follow semantic versioning with a changelog. Database changes ship as numbered migrations:
-after pulling an update run `npm ci && npm run db:migrate`.
+Keep store-specific changes in `src/config/` and the admin, so updates merge cleanly.
 
 ---
 
 ## Licence
 
-MIT (placeholder: confirm before publishing). Sample photos are from [Unsplash](https://unsplash.com/license).
+[MIT](LICENSE): free to use, change and sell, including for commercial stores. Sample product photos are from [Unsplash](https://unsplash.com/license).

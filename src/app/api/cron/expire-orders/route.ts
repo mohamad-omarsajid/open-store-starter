@@ -12,6 +12,7 @@ import { getSetting } from "@/server/settings";
  * Cancels unpaid online orders older than the TTL so their stock goes back on sale.
  * Call every 10-15 minutes from a scheduler (Hostinger cron, cron-job.org, GitHub Actions):
  *   curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://your-store/api/cron/expire-orders
+ * GET works too: Vercel Cron calls with GET and sends the same Bearer header when CRON_SECRET is set.
  */
 export const POST = handle(async (req) => {
   requireDatabase();
@@ -26,3 +27,5 @@ export const POST = handle(async (req) => {
   const purgedGuestCarts = await purgeGuestCarts(db, 60);
   return json({ cancelled: cancelled.length, purgedGuestCarts });
 });
+
+export const GET = POST;

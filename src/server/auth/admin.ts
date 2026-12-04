@@ -144,6 +144,6 @@ export async function disableTotp(db: DB, userId: string, sessionId: string, cod
   const { updateSetting } = await import("../settings");
   await updateSetting(db, "security", { adminTotpRequired: false });
   return {
-    warning: "Two-factor is off. Anyone who gets into the admin Google account can now run your store. Turn it back on in Settings.",
+    warning: "Two-factor is off. Anyone who learns the admin password can now run your store. Turn it back on in Settings.",
   };
 }

@@ -6,7 +6,7 @@ import { adminEmail } from "./admin-email";
 import { ADMIN_PASSWORD_PROVIDER, ADMIN_SESSION_DAYS } from "./admin-password";
 
 /**
- * LOCAL DEVELOPMENT ONLY: sign in as the admin without Google (which usually isn't set up locally).
+ * LOCAL DEVELOPMENT ONLY: sign in as the admin with one click, before a password is chosen.
  *
  * Enabled only when ALL hold:
  *  - NODE_ENV is not "production" (so never in `next build`/`next start` output),

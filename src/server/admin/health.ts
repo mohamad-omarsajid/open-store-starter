@@ -15,7 +15,12 @@ export async function healthCheck(db: DB) {
   add("database", Boolean(env.DATABASE_URL), "danger", "DATABASE_URL is set");
   add("auth_secret", (env.BETTER_AUTH_SECRET ?? "").length >= 32, "danger", "BETTER_AUTH_SECRET is at least 32 characters");
   add("admin_email", Boolean(env.ADMIN_EMAIL), "danger", "ADMIN_EMAIL is set");
-  add("google", Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), "danger", "Google sign-in is configured (the admin can only sign in with Google)");
+  add(
+    "google",
+    Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+    "info",
+    "Google sign-in is configured (optional: customers can sign in with Google)",
+  );
   const url = env.APP_URL ?? env.BETTER_AUTH_URL ?? "";
   add("https", url.startsWith("https://") || env.NODE_ENV !== "production", "danger", "APP_URL uses https in production");
   add("email", Boolean(env.RESEND_API_KEY && env.EMAIL_FROM), "warning", "Resend is configured (order and password emails)");

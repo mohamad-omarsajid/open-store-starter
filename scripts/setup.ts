@@ -4,7 +4,7 @@
  * 1. Applies the numbered SQL migrations in src/db/migrations (safe to run again).
  * 2. Saves store defaults (settings, payment methods, shipping, tax, sample coupons).
  * 3. Loads the sample catalogue from src/data/seed.ts into an empty catalogue.
- * 4. Creates the admin account for ADMIN_EMAIL (it signs in with Google only).
+ * 4. Creates the admin account for ADMIN_EMAIL (it opens the admin with the admin password).
  *
  * Flags: --no-sample   skip the sample catalogue
  *        --migrate-only only apply migrations (used by `npm run db:migrate`)
@@ -73,10 +73,10 @@ async function main() {
         on conflict (email) do update set role = 'admin', email_verified = true, blocked = false`);
       // Only one admin: demote anyone else who had the role.
       await db.execute(sql`update "user" set role = 'customer' where role = 'admin' and email <> ${admin}`);
-      ok(`admin account: ${admin} (sign in with Google, then set up the authenticator app)`);
+      ok(`admin account: ${admin} (open /admin and sign in with the starting password, then choose your own)`);
     }
 
-    const missing = ["BETTER_AUTH_SECRET", "BETTER_AUTH_URL", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "ADMIN_EMAIL"].filter((k) => !process.env[k]);
+    const missing = ["BETTER_AUTH_SECRET", "BETTER_AUTH_URL", "ADMIN_EMAIL"].filter((k) => !process.env[k]);
     if ((process.env.BETTER_AUTH_SECRET ?? "").length < 32) warn("BETTER_AUTH_SECRET should be 32+ random characters: openssl rand -base64 32");
     if (missing.length) warn(`still to fill in .env.local: ${missing.join(", ")}`);
     console.log("\nDone. Start the store with `npm run dev`.");

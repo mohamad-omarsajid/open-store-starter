@@ -7,7 +7,7 @@ server; the browser only sends ids, quantities and choices.
 ## Setup
 
 ```bash
-cp .env.example .env.local      # fill in DATABASE_URL, BETTER_AUTH_SECRET, ADMIN_EMAIL, Google keys
+cp .env.example .env.local      # fill in DATABASE_URL, BETTER_AUTH_SECRET, ADMIN_EMAIL
 npm install
 npm run setup                   # migrations + store defaults + sample catalogue + admin account
 npm run dev
@@ -21,9 +21,9 @@ npm run dev
 - `npm run setup` is safe to run again. Flags: `--no-sample`, `--migrate-only` (= `npm run db:migrate`).
 - Schema changes: edit `src/db/schema.ts`, run `npm run db:generate` (writes the next numbered SQL file
   in `src/db/migrations/`), then `npm run db:migrate`. Migrations ship with updates (BRD update path).
-- First admin login: sign in with the `ADMIN_EMAIL` Google account at the admin path, then set up the
-  authenticator app (required by default).
-- Schedule `POST /api/cron/expire-orders` every 10-15 min with `Authorization: Bearer $CRON_SECRET`
+- First admin login: open the admin path and enter the starting password (`admin` on a local setup,
+  `ADMIN_PASSWORD` elsewhere), then choose your own. The authenticator app is optional.
+- Schedule `POST /api/cron/expire-orders` (GET also works, for Vercel Cron) every 10-15 min with `Authorization: Bearer $CRON_SECRET`
   (Hostinger cron / cron-job.org). It cancels unpaid online orders after `orders.pendingPaymentTtlMinutes` (60) and frees their stock.
 - Backups: Neon keeps point-in-time history; also run a daily `pg_dump "$DATABASE_URL" > backup.sql` from a scheduler.
 - Webhooks: Stripe `<APP_URL>/api/webhooks/stripe`, PayPal `<APP_URL>/api/webhooks/paypal` (see `plugins/payments/*/README.md`).
@@ -31,19 +31,20 @@ npm run dev
 ### Environment variables
 
 See `.env.example` (every variable is commented). Required: `DATABASE_URL`, `APP_URL`,
-`BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `ADMIN_EMAIL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+`BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` on any non-local setup.
+Optional: `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` (customer Google sign-in).
 Recommended: `ADMIN_PATH`, `ENCRYPTION_KEY`, `CRON_SECRET`, `RESEND_API_KEY` + `EMAIL_FROM`,
 `CLOUDINARY_*`, `TURNSTILE_SECRET_KEY` + `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. Payment keys can be env or /admin.
 
 ### Commands
 
-| Command | What |
-| --- | --- |
-| `npm run setup` | migrate + seed + admin |
-| `npm run db:local` | dev-only Postgres (PGlite) |
-| `npm run db:generate` / `db:migrate` / `db:studio` | Drizzle |
-| `npm test` | Vitest: pricing, coupons, checkout, payments/webhooks, catalog/search, admin guard, 2FA, refunds, reviews, CSV, reports (in-memory Postgres, same migrations) |
-| `npm run typecheck` | `tsc --noEmit` |
+| Command                                            | What                                                                                                                                                          |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run setup`                                    | migrate + seed + admin                                                                                                                                        |
+| `npm run db:local`                                 | dev-only Postgres (PGlite)                                                                                                                                    |
+| `npm run db:generate` / `db:migrate` / `db:studio` | Drizzle                                                                                                                                                       |
+| `npm test`                                         | Vitest: pricing, coupons, checkout, payments/webhooks, catalog/search, admin guard, 2FA, refunds, reviews, CSV, reports (in-memory Postgres, same migrations) |
+| `npm run typecheck`                                | `tsc --noEmit`                                                                                                                                                |
 
 ## Layout
 
@@ -89,31 +90,31 @@ Reads are cached (Cache Components, tag `catalog`) and refreshed on every produc
 `deleteUser()` (customer deletes account; orders are kept but anonymised). With Turnstile on, send the
 widget token as header `x-captcha-response`. Password minimum 10 chars. 5 failed sign-ins in 15 min lock the
 email for 15 min (`429`). After sign-in call `mergeGuestState(cart, wishlist)` from `src/lib/account.ts`
-(`POST /api/merge`). The admin email can only sign in with Google (refused on the server otherwise).
+(`POST /api/merge`). The admin email is refused by the shop's email sign-in, sign-up and password reset; it opens the admin only through the admin password (`POST /api/admin-login`).
 
 ### Customer API (all JSON; errors are `{ error: { code, message, details? } }`)
 
-| Endpoint | Auth | Body / query → response |
-| --- | --- | --- |
-| `GET /api/me` | – | `{ user: publicUser \| null, adminPath }` |
-| `GET /api/search?q=` | – | `{ products[5], total, brands, categories }` (rate limited) |
-| `GET /api/count?<filters>` | – | `{ count }` |
-| `GET /api/products?ids=a,b` | – | `{ products: ProductCardData[] }` |
-| `GET /api/taxonomy` | – | `getTaxonomy()` |
-| `POST /api/cart/quote` | – | `{ lines:[{variantId,qty}] }` → same shape as before (`lines`, `subtotal`, `shipping`, `total`) |
-| `GET/PUT /api/cart` | customer | `{ lines:[{variantId,qty}] }` (PUT replaces) |
-| `POST /api/merge` | customer | `{ cart, wishlist }` → merged `{ cart, wishlist }` |
-| `GET/PUT/POST /api/wishlist` | customer | `{ productIds }`; POST `{ productId, on }` toggles |
-| `POST /api/checkout/quote` | optional | `{ lines?, address?:{country,region?}, addressId?, shippingRateId?, couponCode?, currency? }` → `CheckoutQuote` (see below) |
-| `POST /api/checkout` | customer | see below → `{ order, next }` |
-| `GET /api/orders` | customer | `{ orders: [{ number, status, statusLabel, paymentStatus, total, currency, createdAt }] }` |
-| `GET /api/orders/:number` | customer | `{ order: OrderView }` |
-| `POST /api/track` | – | `{ number, email }` → `{ order: OrderView }` (address reduced to city/country) |
-| `GET /api/reviews?productId=` | optional | `{ canReview, verifiedBuyer, alreadyReviewed, signedIn }` |
-| `POST /api/reviews` | verified buyer | `{ productId, rating 1-5, title, body, photos[] }` → 201 `{ review: { id, status } }` |
-| `POST /api/uploads` | customer | multipart `file` (review photo, ≤3 MB) → `{ url, width, height }` |
-| `GET/POST /api/addresses`, `PATCH/DELETE /api/addresses/:id` | customer | address `{ name, line1, line2?, city, region?, postcode, country (ISO2), phone?, isDefault? }` |
-| `POST /api/visit` | – | call once per page load (conversion rate), 204 |
+| Endpoint                                                     | Auth           | Body / query → response                                                                                                     |
+| ------------------------------------------------------------ | -------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/me`                                                | –              | `{ user: publicUser \| null, adminPath }`                                                                                   |
+| `GET /api/search?q=`                                         | –              | `{ products[5], total, brands, categories }` (rate limited)                                                                 |
+| `GET /api/count?<filters>`                                   | –              | `{ count }`                                                                                                                 |
+| `GET /api/products?ids=a,b`                                  | –              | `{ products: ProductCardData[] }`                                                                                           |
+| `GET /api/taxonomy`                                          | –              | `getTaxonomy()`                                                                                                             |
+| `POST /api/cart/quote`                                       | –              | `{ lines:[{variantId,qty}] }` → same shape as before (`lines`, `subtotal`, `shipping`, `total`)                             |
+| `GET/PUT /api/cart`                                          | customer       | `{ lines:[{variantId,qty}] }` (PUT replaces)                                                                                |
+| `POST /api/merge`                                            | customer       | `{ cart, wishlist }` → merged `{ cart, wishlist }`                                                                          |
+| `GET/PUT/POST /api/wishlist`                                 | customer       | `{ productIds }`; POST `{ productId, on }` toggles                                                                          |
+| `POST /api/checkout/quote`                                   | optional       | `{ lines?, address?:{country,region?}, addressId?, shippingRateId?, couponCode?, currency? }` → `CheckoutQuote` (see below) |
+| `POST /api/checkout`                                         | customer       | see below → `{ order, next }`                                                                                               |
+| `GET /api/orders`                                            | customer       | `{ orders: [{ number, status, statusLabel, paymentStatus, total, currency, createdAt }] }`                                  |
+| `GET /api/orders/:number`                                    | customer       | `{ order: OrderView }`                                                                                                      |
+| `POST /api/track`                                            | –              | `{ number, email }` → `{ order: OrderView }` (address reduced to city/country)                                              |
+| `GET /api/reviews?productId=`                                | optional       | `{ canReview, verifiedBuyer, alreadyReviewed, signedIn }`                                                                   |
+| `POST /api/reviews`                                          | verified buyer | `{ productId, rating 1-5, title, body, photos[] }` → 201 `{ review: { id, status } }`                                       |
+| `POST /api/uploads`                                          | customer       | multipart `file` (review photo, ≤3 MB) → `{ url, width, height }`                                                           |
+| `GET/POST /api/addresses`, `PATCH/DELETE /api/addresses/:id` | customer       | address `{ name, line1, line2?, city, region?, postcode, country (ISO2), phone?, isDefault? }`                              |
+| `POST /api/visit`                                            | –              | call once per page load (conversion rate), 204                                                                              |
 
 **CheckoutQuote** (`import type { CheckoutQuote } from "@/server/checkout/service"`):
 `lines[]` (with `qty`, `requested`, `stock`, `available`, `unitPrice`, `lineTotal`, `discount`, `product`),
@@ -140,12 +141,12 @@ shippingAddress, items[], steps[{status,label,at}]` (fixed Placed→Delivered pr
 
 ### Admin (Server Components and Server Actions)
 
-Every admin path runs `checkAdmin`: session + `ADMIN_EMAIL` + admin role in DB + Google account + session
-younger than `ADMIN_SESSION_MAX_HOURS` + 2FA (setup required by default; checked once per session; again
-within 10 min for sensitive actions).
+Every admin path runs `checkAdmin`: an admin-password session (`ADMIN_SESSION_DAYS`, default 400) +
+`ADMIN_EMAIL` + admin role in DB + not blocked + own password chosen + 2FA when the owner turned it on
+(checked once per session; again within `stepUpFreshMinutes`, default 10, for sensitive actions).
 
 - Gate: `getAdminGate()` (`src/server/admin/pages.ts`) → `{ mode: "preview" } | { mode: "live", user, totpEnabled } | { mode: "denied", code, message }`.
-  Codes: `login_required`/`reauth` → sign in; `not_admin`/`google_required` → refuse; `2fa_setup_required` → setup screen; `2fa_required` → code screen.
+  Codes: `login_required`/`reauth` → sign in; `password_change_required` → choose-password screen; `not_admin` → refuse; `2fa_setup_required` → setup screen; `2fa_required` → code screen.
 - Loaders (all return `{ ok: true, data } | { ok: false, code, message }`): `adminMe`, `adminDashboard`, `adminVisits(days)`,
   `adminHealth`, `adminVersion`, `adminOrders(q)`, `adminOrder(number)`, `adminProducts(q)`, `adminProduct(id)`, `adminInventory(q)`,
   `adminStockHistory(variantId)`, `adminCategories`, `adminAttributes`, `adminCustomers(q)`, `adminCustomer(id)`, `adminCoupons`, `adminReviews(q)`,
@@ -153,30 +154,30 @@ within 10 min for sensitive actions).
 - Server actions (`src/server/admin/actions.ts`, last arg `code?` = authenticator/backup code after a `2fa_fresh_required` answer):
   `adminStartTotpSetup()` → `{ secret, uri }`, `adminEnableTotp(code)` → `{ backupCodes }`, `adminVerifyTotp(code)`,
   `adminDisableTotp(code)` → `{ warning }`, `adminChangeStatus({orderNumber,to,note,courier,trackingNumber})`,
-  `adminSetTracking`, `adminMarkPaid`*, `adminRefund({orderNumber,amount?,reason,restock})`*, `adminSaveProduct(form)`,
-  `adminSetProductStatus`*, `adminBulkUpdateVariants(changes)`*, `adminImportProductsCsv(csv, dryRun)`*, `adminAdjustStock`,
-  `adminSetCustomerBlocked`*, `adminUpdateSettings(key, patch)`*, `adminSavePaymentProvider(id, {enabled, values})`*,
+  `adminSetTracking`, `adminMarkPaid`_, `adminRefund({orderNumber,amount?,reason,restock})`_, `adminSaveProduct(form)`,
+  `adminSetProductStatus`_, `adminBulkUpdateVariants(changes)`_, `adminImportProductsCsv(csv, dryRun)`_, `adminAdjustStock`,
+  `adminSetCustomerBlocked`_, `adminUpdateSettings(key, patch)`_, `adminSavePaymentProvider(id, {enabled, values})`_,
   and `adminRequest(method, path, body?, code?)` for any endpoint below. (* = sensitive)
 
 ### Admin HTTP API — `/api/admin/*`
 
-| Module | Endpoints |
-| --- | --- |
-| 2FA | `GET me`, `POST 2fa/setup`, `2fa/enable {code}`, `2fa/verify {code\|backupCode}`, `2fa/disable {code, confirm:true}`* |
+| Module    | Endpoints                                                                                                                                                                                                                                                                                                                                                                                |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2FA       | `GET me`, `POST 2fa/setup`, `2fa/enable {code}`, `2fa/verify {code\|backupCode}`, `2fa/disable {code, confirm:true}`*                                                                                                                                                                                                                                                                    |
 | Dashboard | `GET dashboard` (today vs same time yesterday, week vs last week: revenue, orders, AOV, conversion, each with `explanation`; `alerts[{ level, key, message, count?, filter? }]` where `filter` is the query for the matching list, e.g. `{ status: "placed,confirmed,packed" }` for orders or `{ low: "1" }` for inventory; `lowStock`), `GET visits?days=`, `GET health`, `GET version` |
-| Products | `GET products?search&status&category&page`, `POST products`, `GET/PATCH products/:id`, `POST products/:id/status`*, `POST products/:id/archive`, `POST products/bulk`*, `GET products/export` (CSV), `POST products/import {csv, dryRun}`*, `POST uploads` (multipart image ≤8 MB → Cloudinary) |
-| Catalog | `GET/POST categories`, `DELETE categories/:id`, `GET attributes`, `POST/PATCH attributes/:key` (rename e.g. "Department" → "Collection"), `POST attributes/:key/values`, `DELETE attributes/:key/values/:slug` |
-| Inventory | `GET inventory?low=1&search`, `POST inventory/:variantId/adjust {delta\|set, reason, note}`, `PATCH inventory/:variantId {lowStockThreshold}`, `GET inventory/:variantId/history` |
-| Orders | `GET orders?status&paymentStatus&provider&search&from&to&page`, `GET orders/export?from&to`, `GET orders/:id`, `GET orders/by-number/:number`, `POST orders/:id/status`, `POST orders/:id/tracking`, `POST orders/:id/mark-paid`*, `POST orders/:id/refund {amount?, reason, restock}`*, `GET orders/:id/invoice` & `packing-slip` (printable HTML) |
-| Customers | `GET customers?search&page` (rows: `id, name, email, blocked, createdAt, orders, totalSpend, lastOrderAt, lastOrderNumber`), `GET customers/:id` (orders, total spend, last order), `POST customers/:id/block {blocked, reason}`* |
-| Coupons | `GET coupons` (with redemptions, discount given, revenue), `POST coupons`*, `PUT/DELETE coupons/:id`* |
-| Reviews | `GET reviews?status&productId&rating&page&pageSize` (rating = exact stars, pageSize ≤ 200), `POST reviews/:id/status {approved\|hidden}`, `POST reviews/:id/reply {reply}` |
-| Shipping | `GET shipping`, `POST shipping/zones`*, `PUT/DELETE shipping/zones/:id`*, `POST shipping/zones/:id/rates`*, `PUT/DELETE shipping/rates/:id`* |
-| Tax | `GET tax`, `PATCH tax {enabled, pricesIncludeTax, taxShipping}`*, `POST tax/rates {country, region?, rateBps}`*, `DELETE tax/rates/:id`* |
-| Payments | `GET payments` (fields, masked secret hints, missing keys), `PUT payments/:id {enabled, values}`* |
-| Reports | `GET reports?from&to&compare` (sales over time + previous period, top products/categories, revenue by payment method, coupon impact, repeat vs new, abandoned carts, `summary` sentences), `GET reports/:kind/export` (CSV; kind = sales, products, categories, payments, coupons, customers) |
-| Settings | `GET settings`, `PATCH settings/:key`* (store, currency, tax, inventory, orders, security, reviews, maintenance, emailTemplates) |
-| Logs | `GET audit`, `GET security-events` |
+| Products  | `GET products?search&status&category&page`, `POST products`, `GET/PATCH products/:id`, `POST products/:id/status`_, `POST products/:id/archive`, `POST products/bulk`_, `GET products/export` (CSV), `POST products/import {csv, dryRun}`*, `POST uploads` (multipart image ≤8 MB → Cloudinary)                                                                                          |
+| Catalog   | `GET/POST categories`, `DELETE categories/:id`, `GET attributes`, `POST/PATCH attributes/:key` (rename e.g. "Department" → "Collection"), `POST attributes/:key/values`, `DELETE attributes/:key/values/:slug`                                                                                                                                                                           |
+| Inventory | `GET inventory?low=1&search`, `POST inventory/:variantId/adjust {delta\|set, reason, note}`, `PATCH inventory/:variantId {lowStockThreshold}`, `GET inventory/:variantId/history`                                                                                                                                                                                                        |
+| Orders    | `GET orders?status&paymentStatus&provider&search&from&to&page`, `GET orders/export?from&to`, `GET orders/:id`, `GET orders/by-number/:number`, `POST orders/:id/status`, `POST orders/:id/tracking`, `POST orders/:id/mark-paid`_, `POST orders/:id/refund {amount?, reason, restock}`_, `GET orders/:id/invoice` & `packing-slip` (printable HTML)                                      |
+| Customers | `GET customers?search&page` (rows: `id, name, email, blocked, createdAt, orders, totalSpend, lastOrderAt, lastOrderNumber`), `GET customers/:id` (orders, total spend, last order), `POST customers/:id/block {blocked, reason}`*                                                                                                                                                        |
+| Coupons   | `GET coupons` (with redemptions, discount given, revenue), `POST coupons`_, `PUT/DELETE coupons/:id`_                                                                                                                                                                                                                                                                                    |
+| Reviews   | `GET reviews?status&productId&rating&page&pageSize` (rating = exact stars, pageSize ≤ 200), `POST reviews/:id/status {approved\|hidden}`, `POST reviews/:id/reply {reply}`                                                                                                                                                                                                               |
+| Shipping  | `GET shipping`, `POST shipping/zones`_, `PUT/DELETE shipping/zones/:id`_, `POST shipping/zones/:id/rates`_, `PUT/DELETE shipping/rates/:id`_                                                                                                                                                                                                                                             |
+| Tax       | `GET tax`, `PATCH tax {enabled, pricesIncludeTax, taxShipping}`_, `POST tax/rates {country, region?, rateBps}`_, `DELETE tax/rates/:id`*                                                                                                                                                                                                                                                 |
+| Payments  | `GET payments` (fields, masked secret hints, missing keys), `PUT payments/:id {enabled, values}`*                                                                                                                                                                                                                                                                                        |
+| Reports   | `GET reports?from&to&compare` (sales over time + previous period, top products/categories, revenue by payment method, coupon impact, repeat vs new, abandoned carts, `summary` sentences), `GET reports/:kind/export` (CSV; kind = sales, products, categories, payments, coupons, customers)                                                                                            |
+| Settings  | `GET settings`, `PATCH settings/:key`* (store, currency, tax, inventory, orders, security, reviews, maintenance, emailTemplates)                                                                                                                                                                                                                                                         |
+| Logs      | `GET audit`, `GET security-events`                                                                                                                                                                                                                                                                                                                                                       |
 
 ## Business rules worth knowing
 
